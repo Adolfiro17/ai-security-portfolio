@@ -1,2 +1,4 @@
-# Optional: run the real Semgrep against scan/semgrep/northwind-mcp.yml
+# Optional scanners and the real-MCP adapter used by scan/run_mcp_scan.sh
 semgrep>=1.80
+mcp>=1.0
+mcp-scan>=0.4   # now published as snyk-agent-scan; run results used Snyk Agent Scan v0.7.2

@@ -88,7 +88,7 @@ flowchart LR
     <li>The agent is a deterministic stand-in that always obeys hidden instructions. This proves the server holds when the model is fooled, not how often a real model is.</li>
     <li>TLS and token signing are simulated so the lab runs offline. Production needs real TLS 1.3, mTLS, asymmetric signatures and an identity provider.</li>
     <li>The shell is a simulation of shell parsing. Nothing real is executed.</li>
-    <li>Semgrep was run with custom rules, not an official MCP ruleset. <code>mcp-scan</code> was not run because it needs network access.</li>
+    <li>Semgrep was run with custom rules, not an official MCP ruleset. <code>mcp-scan</code> was run in <code>inspect</code> mode only (it lists tools; the hosted analysis sends data to Snyk and was not run).</li>
     <li>The OWASP MCP Top 10 is still a beta list, so check IDs against the current version.</li>
   </ul></div>
 </section>

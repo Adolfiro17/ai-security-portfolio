@@ -109,7 +109,7 @@ Six controls stand alone and five overlap. The overlapping five are the safety n
 6.1 The agent is a deterministic stand-in that always obeys hidden instructions. This proves the server holds when the model is fooled; it does not measure how often a real model is.
 6.2 "TLS" and token signing are simulated. Production needs real TLS 1.3 and mTLS between services, asymmetric signatures and a real identity provider.
 6.3 The shell is a simulation of shell parsing, not a real shell.
-6.4 `mcp-scan` was not run (it needs network access); Semgrep was run with custom rules that are not an official MCP ruleset.
+6.4 `mcp-scan` (Snyk Agent Scan v0.7.2) was run in `inspect` mode only, which lists tools and descriptions without verdicts; the hosted analysis was not run. Semgrep was run with custom rules that are not an official MCP ruleset.
 6.5 The hardened server carries test-only "mutation hooks". A scanner flags one (accepted, documented); they are unreachable with all controls on, and a production build would not ship them.
 6.6 Residual risks not tested: a compromised server process, a fooled human approver, malicious tool *output* (as opposed to descriptions), multi-tenant data leakage, and denial of service.
 
@@ -131,5 +131,6 @@ Six controls stand alone and five overlap. The overlapping five are the safety n
 | Legitimate tasks | `results/legit-tasks.json` |
 | Offline scanner output | `results/scan-insecure.txt`, `results/scan-hardened.txt` |
 | Semgrep output | `results/semgrep-insecure.json`, `results/semgrep-hardened.json` |
-| Retest and matrix tests (79 tests) | `tests/` |
+| mcp-scan inspect output (real MCP transport) | `results/mcp-scan-inspect-insecure.json`, `results/mcp-scan-inspect-hardened.json` |
+| Retest and matrix tests (80 tests) | `tests/` |
 | Code | `server/`, `attacks/`, `lab/`, `scan/` |

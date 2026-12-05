@@ -1,0 +1,15 @@
+WARNING: The 'mcp-scan' package has been renamed to 'snyk-agent-scan'.
+Please update your installation and use 'uvx snyk-agent-scan@latest' instead.
+Snyk Agent Scan v0.7.2
+
+--dangerously-run-mcp-servers is set: contacting every MCP server listed in the 
+scanned configs without prompting. This starts stdio subprocesses and connects 
+to remote URLs.
+Tip: set --suppress-mcpserver-io=true to hide server stderr output.
+
+● Scanning /tmp/mcpcfg-insecure.json found 1 mcp server
+│
+└── northwind-insecure
+    ├── tool        lookup_ticket  
+    ├── tool        search_files  
+    └── tool        send_email  

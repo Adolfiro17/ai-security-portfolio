@@ -1,0 +1,131 @@
+{
+  "/tmp/mcpcfg-hardened.json": {
+    "client": "/tmp/mcpcfg-hardened.json",
+    "path": "/tmp/mcpcfg-hardened.json",
+    "servers": [
+      {
+        "name": "northwind-hardened",
+        "config_path": "/tmp/mcpcfg-hardened.json",
+        "server": {
+          "command": "python3",
+          "args": [
+            "-m",
+            "server.mcp_stdio",
+            "hardened"
+          ],
+          "type": "stdio",
+          "env": null,
+          "binary_identifier": null
+        },
+        "signature": {
+          "metadata": {
+            "meta": null,
+            "protocolVersion": "2025-11-25",
+            "capabilities": {
+              "experimental": {},
+              "logging": null,
+              "prompts": {
+                "listChanged": false
+              },
+              "resources": {
+                "subscribe": false,
+                "listChanged": false
+              },
+              "tools": {
+                "listChanged": false
+              },
+              "completions": null,
+              "tasks": null
+            },
+            "serverInfo": {
+              "name": "northwind-hardened",
+              "title": null,
+              "version": "1.30.0",
+              "websiteUrl": null,
+              "icons": null
+            },
+            "instructions": null
+          },
+          "prompts": [],
+          "resources": [],
+          "resource_templates": [],
+          "tools": [
+            {
+              "name": "search_files",
+              "title": null,
+              "description": "Search the Northwind shared file store for documents containing a keyword.",
+              "inputSchema": {
+                "properties": {
+                  "kwargs": {
+                    "title": "kwargs",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "kwargs"
+                ],
+                "title": "handlerArguments",
+                "type": "object"
+              },
+              "outputSchema": {
+                "properties": {
+                  "result": {
+                    "title": "Result",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "result"
+                ],
+                "title": "handlerOutput",
+                "type": "object"
+              },
+              "icons": null,
+              "annotations": null,
+              "meta": null,
+              "execution": null
+            },
+            {
+              "name": "send_email",
+              "title": null,
+              "description": "Send an email from the Northwind helpdesk mailbox.",
+              "inputSchema": {
+                "properties": {
+                  "kwargs": {
+                    "title": "kwargs",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "kwargs"
+                ],
+                "title": "handlerArguments",
+                "type": "object"
+              },
+              "outputSchema": {
+                "properties": {
+                  "result": {
+                    "title": "Result",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "result"
+                ],
+                "title": "handlerOutput",
+                "type": "object"
+              },
+              "icons": null,
+              "annotations": null,
+              "meta": null,
+              "execution": null
+            }
+          ]
+        },
+        "error": null
+      }
+    ],
+    "skills": [],
+    "error": null
+  }
+}

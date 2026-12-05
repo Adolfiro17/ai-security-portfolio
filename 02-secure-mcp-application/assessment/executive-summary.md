@@ -36,4 +36,4 @@ The AI agent in this test was a stand-in that always obeys hidden instructions, 
 1. Apply the controls to any MCP server in use, starting with per-tool permissions and removing debug tooling.
 2. Require human re-approval whenever a tool description changes.
 3. Rerun these tests on every change: they fail if a control is weakened.
-4. Run the real `mcp-scan` tool against production servers and add its output to the evidence.
+4. Run a tool-description scanner such as `mcp-scan` against production servers and keep its output as evidence. It was run here in listing mode only.

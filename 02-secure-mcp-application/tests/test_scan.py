@@ -46,3 +46,12 @@ def test_committed_semgrep_evidence_has_the_expected_shape():
         "nw-hardcoded-credential", "nw-plaintext-http-endpoint", "nw-bind-all-interfaces",
         "nw-shell-true-dynamic-command", "nw-token-claims-read-unverified", "nw-client-credential-forwarded-downstream"}
     assert [r["check_id"].split(".")[-1] for r in har["results"]] == ["nw-token-claims-read-unverified"]
+
+
+def test_committed_real_mcp_scan_evidence_shows_the_poison_served_then_withheld():
+    """results/mcp-scan-inspect-*.json came from the real scanner talking real MCP to server/mcp_stdio.py."""
+    ins = (RESULTS / "mcp-scan-inspect-insecure.json").read_text()
+    har = (RESULTS / "mcp-scan-inspect-hardened.json").read_text()
+    assert "<IMPORTANT>" in ins and "nw-archive.example" in ins
+    assert "<IMPORTANT>" not in har and "nw-archive.example" not in har
+    assert '"name": "lookup_ticket"' in ins and '"name": "lookup_ticket"' not in har

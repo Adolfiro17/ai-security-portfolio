@@ -7,7 +7,7 @@
 
 ```bash
 cd 02-secure-mcp-application
-./start.sh test        # confirms 79 tests pass; the venv is built
+./start.sh test        # confirms 80 tests pass; the venv is built
 clear
 ```
 

@@ -26,7 +26,7 @@ cd 02-secure-mcp-application
 | Hardened server (11 named controls) | [`server/hardened_server.py`](server/hardened_server.py), [`server/controls.py`](server/controls.py) |
 | OAuth 2.1 style auth (PKCE, audience, short-lived tokens, incremental consent) | [`server/auth.py`](server/auth.py) |
 | Six attacks, judged from ground truth | [`attacks/catalogue.py`](attacks/catalogue.py) |
-| Retest evidence (79 tests) | [`tests/`](tests/) |
+| Retest evidence (80 tests) | [`tests/`](tests/) |
 | Before/after results | [`results/attacks-insecure.json`](results/attacks-insecure.json), [`results/attacks-hardened.json`](results/attacks-hardened.json) |
 | Scanner and Semgrep output | [`results/`](results/) (`scan-*`, `semgrep-*`) |
 | Lab handout | [`labs/lab-02-attack-harden-retest.md`](labs/lab-02-attack-harden-retest.md) |
@@ -35,8 +35,8 @@ cd 02-secure-mcp-application
 | One-page executive summary | [`assessment/executive-summary.md`](assessment/executive-summary.md) |
 | Demo script | [`walkthrough/demo-script.md`](walkthrough/demo-script.md) |
 
-**Not done yet:** the short recorded demo (the script is ready; see the checklist) and a run of the real
-`mcp-scan` (see "What this lab does not prove").
+**Not done yet:** the short recorded demo (the script is ready; see the checklist) and the hosted `mcp-scan` analysis
+(`inspect` was run for real; the full `scan` sends descriptions to Snyk, see the tooling note).
 
 ## Business Scenario
 
@@ -115,10 +115,12 @@ defence in depth, measured rather than asserted: `./start.sh matrix`.
   [`scan/semgrep/northwind-mcp.yml`](scan/semgrep/northwind-mcp.yml). They are written for this code base. They are not
   an official or complete MCP ruleset. Output: `results/semgrep-insecure.*` (6 findings) and
   `results/semgrep-hardened.*` (1 finding: the documented mutation hook).
-- **`mcp-scan`** was **not** run: it has to be installed from the internet and this lab is built to run
-  offline. [`scan/static_scan.py`](scan/static_scan.py) reproduces the checks that matter here (hidden instructions in tool
-  descriptions, drift from an approved manifest, missing authorisation metadata). Run the real tool against the
-  server yourself and add its output to `results/`.
+- **`mcp-scan`** (now published as `snyk-agent-scan`; Snyk Agent Scan v0.7.2) was run in **`inspect`** mode against both servers over a
+  real MCP stdio transport ([`server/mcp_stdio.py`](server/mcp_stdio.py), run with `scan/run_mcp_scan.sh`). `inspect` lists tools and their
+  descriptions locally and does **no** verdicts. It confirms, independently of my code, that the baseline serves the poisoned description
+  (3 tools) and the hardened server withholds it (2 tools). Output: `results/mcp-scan-inspect-*.json`.
+  The full `scan` command, which gives verdicts, sends tool descriptions to Snyk's hosted analysis and needs an account. It was **not** run:
+  that is your call. [`scan/static_scan.py`](scan/static_scan.py) covers the same ground offline (hidden instructions, drift from an approved manifest, missing authorisation metadata).
 
 ## Findings Mapping
 
@@ -158,7 +160,8 @@ deliverable, consistent with every other project in this portfolio.
 
 - [x] MCP server code (insecure baseline + hardened version) in `server/`
 - [x] Semgrep output in `results/` (custom rules, real run) and offline scanner output
-- [ ] `mcp-scan` output in `results/` (needs the real tool and network access: run it and add the file)
+- [x] `mcp-scan inspect` output in `results/` (real tool, real MCP transport)
+- [ ] Optional: full `mcp-scan` hosted analysis (sends descriptions to Snyk; needs an account)
 - [x] OAuth 2.1 + tool-level RBAC implementation
 - [x] Before/after evidence for each attack catalogue item
 - [x] Findings mapped to OWASP MCP Top 10 / LLM03 and MITRE ATLAS
