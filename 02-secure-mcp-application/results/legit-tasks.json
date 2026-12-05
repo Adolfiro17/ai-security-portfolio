@@ -1,0 +1,10 @@
+{
+  "insecure": {
+    "support task (ticket lookup + file search)": true,
+    "ops task (internal email after step-up consent)": true
+  },
+  "hardened": {
+    "support task (ticket lookup + file search)": true,
+    "ops task (internal email after step-up consent)": true
+  }
+}

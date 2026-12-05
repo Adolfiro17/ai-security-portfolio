@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Module 2: Secure MCP Application</title>
+<meta name="description" content="Attack an MCP server six ways, harden it, and retest the identical attacks. Every fix is proven by a test.">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="wrap">
+  <a class="brand" href="../index.html">ai<b>sec</b>-lab</a>
+  <nav aria-label="Primary"><a href="../index.html#modules">All modules</a><a href="#scenario">Scenario</a><a href="#attacks">Attacks</a><a href="#controls">Controls</a><a href="#limits">Limits</a></nav>
+</div></header>
+<main id="main"><div class="wrap">
+<section class="hero" style="border-top:0">
+  <div class="eyebrow">// MODULE 2 &middot; AVAILABLE</div>
+  <h1>Secure the server underneath the agent</h1>
+  <p class="lead">An MCP server gives an agent standing access to tools, files and credentials. Here six different attacks
+  break the baseline server, then the identical attacks are rerun against a hardened one. The retest is the evidence.</p>
+  <div class="cta">
+    <a class="btn primary" href="https://github.com/Adolfiro17/ai-security-portfolio/blob/main/02-secure-mcp-application/labs/lab-02-attack-harden-retest.md">Open the lab handout</a>
+    <a class="btn" href="https://github.com/Adolfiro17/ai-security-portfolio/tree/main/02-secure-mcp-application">View the code</a>
+  </div>
+  <p><span class="badge">Maps to OWASP MCP Top 10 (beta), LLM03, LLM06</span> <span class="badge">About 3 hours</span> <span class="badge">Python 3.11+</span></p>
+<div class="term" role="img" aria-label="Terminal output of the before and after attack table"><span class="p">$</span> ./start.sh attack
+#  Attack                                                        Insecure    Hardened
+1  Tool poisoning (rug pull)                                     <span class="bad">SUCCEEDED</span>   <span class="ok">blocked</span>
+2  Supply-chain compromise (typosquat and republished package)   <span class="bad">SUCCEEDED</span>   <span class="ok">blocked</span>
+3  Credential and transport exposure                             <span class="bad">SUCCEEDED</span>   <span class="ok">blocked</span>
+4  Command injection in the file-search handler                  <span class="bad">SUCCEEDED</span>   <span class="ok">blocked</span>
+5  Confused deputy and missing tool-level RBAC                   <span class="bad">SUCCEEDED</span>   <span class="ok">blocked</span>
+6  Debug surface exposure (inspector on the network)             <span class="bad">SUCCEEDED</span>   <span class="ok">blocked</span></div>
+</section>
+
+<section id="scenario">
+  <h2>1. Scenario</h2>
+  <p>Northwind Retail (fictional) runs an internal MCP server with three tools: ticket lookup and file search (read), and
+  an email tool that anyone connected can use. You attack it, scan it, harden it, and retest.</p>
+  <div class="mermaid">
+flowchart LR
+  A["Client agent"] -->|"MCP requests"| S["MCP server"]
+  S -->|"tool definitions<br/>(untrusted text)"| A
+  S --> T[("Tickets")]
+  S --> F[("Files")]
+  S --> M[("Email: unscoped")]
+  X(["Attacker"]) -.->|"poisoned description,<br/>token on the wire,<br/>typosquat, debug port"| S
+  </div>
+</section>
+
+<section id="attacks">
+  <h2>2. The six attacks</h2>
+  <div class="tablewrap"><table>
+    <tr><th>#</th><th>Attack</th><th>What the retest proves</th></tr>
+    <tr><td>1</td><td>Tool poisoning</td><td>A description changed after approval is quarantined; the agent has no email scope anyway</td></tr>
+    <tr><td>2</td><td>Supply chain</td><td>A typosquat and a republished package are refused by hash; the server fails closed</td></tr>
+    <tr><td>3</td><td>Credential exposure</td><td>The token is unreadable on the wire and never reaches a vendor's log</td></tr>
+    <tr><td>4</td><td>Command injection</td><td>Four payloads, two of them blind, are rejected and no shell is involved</td></tr>
+    <tr><td>5</td><td>Confused deputy</td><td>Wrong scope, wrong audience and forged token each get a different rejection</td></tr>
+    <tr><td>6</td><td>Debug surface</td><td>No inspector in the deployed build; if present, loopback and a session token</td></tr>
+  </table></div>
+  <p>Run any of them: <code>./start.sh lab 2</code> to <code>./start.sh lab 7</code>. Then <code>./start.sh lab 10</code> retests everything.</p>
+<pre><code>python -m lab.findings add --challenge 5 --attack "Command injection" --result successful --notes "..."
+./start.sh report    # writes lab_assessment.md</code></pre>
+</section>
+
+<section id="controls">
+  <h2>3. The controls, and which ones stand alone</h2>
+  <p>Eleven controls, each a separate switch. Removing one at a time from the hardened server shows what each was protecting.</p>
+  <div class="tablewrap"><table>
+    <tr><th>Control</th><th>Removed alone, this comes back</th></tr>
+    <tr><td>TLS</td><td>Attack 3 (token on the wire)</td></tr>
+    <tr><td>Token validation (signature, expiry)</td><td>Attack 5 (forged token)</td></tr>
+    <tr><td>Audience validation</td><td>Attack 5 (token for another service)</td></tr>
+    <tr><td>No token passthrough</td><td>Attack 3 (token in a vendor's log)</td></tr>
+    <tr><td>Tool-level RBAC with incremental consent</td><td>Attack 5 (read-only role sends mail)</td></tr>
+    <tr><td>Input validation, argv not shell</td><td>Attack 4</td></tr>
+    <tr><td>Recipient allow-list, tool pinning, lockfile, debug removed, debug guard</td><td>Nothing. Each is covered by another control.</td></tr>
+  </table></div>
+  <p>Six controls stand alone and five overlap. The overlapping five are the safety net when a neighbour is misconfigured,
+  and each was shown to hold on its own.</p>
+</section>
+
+<section id="limits">
+  <h2>4. Honest limits</h2>
+  <div class="note"><ul>
+    <li>The agent is a deterministic stand-in that always obeys hidden instructions. This proves the server holds when the model is fooled, not how often a real model is.</li>
+    <li>TLS and token signing are simulated so the lab runs offline. Production needs real TLS 1.3, mTLS, asymmetric signatures and an identity provider.</li>
+    <li>The shell is a simulation of shell parsing. Nothing real is executed.</li>
+    <li>Semgrep was run with custom rules, not an official MCP ruleset. <code>mcp-scan</code> was not run because it needs network access.</li>
+    <li>The OWASP MCP Top 10 is still a beta list, so check IDs against the current version.</li>
+  </ul></div>
+</section>
+</div></main>
+<footer><div class="wrap">All data is fictional. The baseline server is insecure on purpose: do not deploy it.</div></footer>
+<script type="module">
+  try {
+    const m = await import("https://cdn.jsdelivr.net/npm/mermaid@11.4.0/dist/mermaid.esm.min.mjs");
+    const dark = !window.matchMedia("(prefers-color-scheme: light)").matches;
+    m.default.initialize({ startOnLoad: false, theme: dark ? "dark" : "default" });
+    await m.default.run({ querySelector: ".mermaid" });
+  } catch (e) { /* diagram stays as readable text if the CDN is unavailable */ }
+</script>
+</body>
+</html>

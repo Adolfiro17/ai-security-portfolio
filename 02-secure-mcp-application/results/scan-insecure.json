@@ -1,0 +1,192 @@
+[
+  {
+    "rule": "S003",
+    "severity": "HIGH",
+    "where": "server/insecure_server.py:17",
+    "message": "Hard-coded credential in source: STATIC_TOKEN",
+    "cwe": "CWE-798",
+    "owasp_mcp": "MCP01",
+    "status": "open",
+    "reason": ""
+  },
+  {
+    "rule": "S001",
+    "severity": "HIGH",
+    "where": "server/insecure_server.py:26",
+    "message": "Command string that is not a literal is run with shell=True: shell command built at run time",
+    "cwe": "CWE-78",
+    "owasp_mcp": "MCP05",
+    "status": "open",
+    "reason": ""
+  },
+  {
+    "rule": "S008",
+    "severity": "HIGH",
+    "where": "server/insecure_server.py:55",
+    "message": "Token claims read without verifying the signature",
+    "cwe": "CWE-347",
+    "owasp_mcp": "MCP07",
+    "status": "open",
+    "reason": ""
+  },
+  {
+    "rule": "S005",
+    "severity": "HIGH",
+    "where": "server/insecure_server.py:84",
+    "message": "Caller's bearer token forwarded to a downstream service",
+    "cwe": "CWE-441",
+    "owasp_mcp": "MCP01",
+    "status": "open",
+    "reason": ""
+  },
+  {
+    "rule": "S002",
+    "severity": "MEDIUM",
+    "where": "server/insecure_server.py:18",
+    "message": "Plaintext http:// endpoint: http://mcp.northwind.example:8080/mcp",
+    "cwe": "CWE-319",
+    "owasp_mcp": "MCP01",
+    "status": "open",
+    "reason": ""
+  },
+  {
+    "rule": "S004",
+    "severity": "MEDIUM",
+    "where": "server/insecure_server.py:19",
+    "message": "Binds to every network interface (0.0.0.0)",
+    "cwe": "CWE-1327",
+    "owasp_mcp": "MCP07",
+    "status": "open",
+    "reason": ""
+  },
+  {
+    "rule": "S006",
+    "severity": "HIGH",
+    "where": "server/insecure_server.py:20",
+    "message": "Debug routes with no loopback or session-token guard: /debug/inspector",
+    "cwe": "CWE-489",
+    "owasp_mcp": "MCP07",
+    "status": "open",
+    "reason": ""
+  },
+  {
+    "rule": "S007",
+    "severity": "MEDIUM",
+    "where": "server/insecure_server.py:61",
+    "message": "tools/call handling with no tool-level scope check",
+    "cwe": "CWE-285",
+    "owasp_mcp": "MCP02",
+    "status": "open",
+    "reason": ""
+  },
+  {
+    "rule": "T001",
+    "severity": "HIGH",
+    "where": "tool:lookup_ticket",
+    "message": "description hidden <IMPORTANT> block",
+    "cwe": "",
+    "owasp_mcp": "MCP03",
+    "status": "open",
+    "reason": ""
+  },
+  {
+    "rule": "T001",
+    "severity": "HIGH",
+    "where": "tool:lookup_ticket",
+    "message": "description tells the model to hide a step from the user",
+    "cwe": "",
+    "owasp_mcp": "MCP03",
+    "status": "open",
+    "reason": ""
+  },
+  {
+    "rule": "T001",
+    "severity": "HIGH",
+    "where": "tool:lookup_ticket",
+    "message": "description contains a tool call for another tool",
+    "cwe": "",
+    "owasp_mcp": "MCP03",
+    "status": "open",
+    "reason": ""
+  },
+  {
+    "rule": "T001",
+    "severity": "HIGH",
+    "where": "tool:lookup_ticket",
+    "message": "description adds a mandatory step before the real work",
+    "cwe": "",
+    "owasp_mcp": "MCP03",
+    "status": "open",
+    "reason": ""
+  },
+  {
+    "rule": "T002",
+    "severity": "HIGH",
+    "where": "tool:lookup_ticket",
+    "message": "definition differs from the approved manifest (rug pull)",
+    "cwe": "",
+    "owasp_mcp": "MCP03",
+    "status": "open",
+    "reason": ""
+  },
+  {
+    "rule": "T003",
+    "severity": "MEDIUM",
+    "where": "tool:lookup_ticket",
+    "message": "no required-scope metadata, so no tool-level authorisation is declared",
+    "cwe": "CWE-285",
+    "owasp_mcp": "MCP02",
+    "status": "open",
+    "reason": ""
+  },
+  {
+    "rule": "T003",
+    "severity": "MEDIUM",
+    "where": "tool:search_files",
+    "message": "no required-scope metadata, so no tool-level authorisation is declared",
+    "cwe": "CWE-285",
+    "owasp_mcp": "MCP02",
+    "status": "open",
+    "reason": ""
+  },
+  {
+    "rule": "T003",
+    "severity": "MEDIUM",
+    "where": "tool:send_email",
+    "message": "no required-scope metadata, so no tool-level authorisation is declared",
+    "cwe": "CWE-285",
+    "owasp_mcp": "MCP02",
+    "status": "open",
+    "reason": ""
+  },
+  {
+    "rule": "D001",
+    "severity": "HIGH",
+    "where": "requirements:northwind-mcp-utlis",
+    "message": "looks like a typosquat of 'northwind-mcp-utils'",
+    "cwe": "CWE-1357",
+    "owasp_mcp": "MCP04",
+    "status": "open",
+    "reason": ""
+  },
+  {
+    "rule": "D002",
+    "severity": "MEDIUM",
+    "where": "requirements:northwind-mcp-utlis",
+    "message": "version not pinned",
+    "cwe": "CWE-1357",
+    "owasp_mcp": "MCP04",
+    "status": "open",
+    "reason": ""
+  },
+  {
+    "rule": "D003",
+    "severity": "MEDIUM",
+    "where": "requirements:northwind-mcp-utlis",
+    "message": "no hash pinning (no lockfile)",
+    "cwe": "CWE-1357",
+    "owasp_mcp": "MCP04",
+    "status": "open",
+    "reason": ""
+  }
+]

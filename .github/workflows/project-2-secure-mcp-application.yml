@@ -1,0 +1,58 @@
+name: Project 2 - Secure MCP Application
+
+on:
+  push:
+    paths:
+      - "02-secure-mcp-application/**"
+      - ".github/workflows/project-2-secure-mcp-application.yml"
+  pull_request:
+    paths:
+      - "02-secure-mcp-application/**"
+
+permissions:
+  contents: read
+
+jobs:
+  attack-and-test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: 02-secure-mcp-application
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Every attack must succeed on the baseline and fail on the hardened server
+        run: python -m attacks.run_all
+      - name: Guided challenges run end to end
+        run: python -m lab.challenges all
+      - name: Regression tests (includes results/ staying in sync with the code)
+        run: python -m pytest -v
+
+  semgrep:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: 02-secure-mcp-application
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Semgrep
+        run: pip install -r requirements-scan.txt
+      - name: Baseline must be flagged (6 findings) and hardened must show only the accepted hook (1)
+        run: |
+          semgrep --config scan/semgrep/northwind-mcp.yml --metrics=off --json --quiet -o /tmp/ins.json server/insecure_server.py
+          semgrep --config scan/semgrep/northwind-mcp.yml --metrics=off --json --quiet -o /tmp/har.json server/hardened_server.py server/common.py server/auth.py
+          python - <<'PY'
+          import json
+          ins = len(json.load(open("/tmp/ins.json"))["results"])
+          har = [r["check_id"].split(".")[-1] for r in json.load(open("/tmp/har.json"))["results"]]
+          print("baseline findings:", ins, "| hardened findings:", har)
+          assert ins == 6, ins
+          assert har == ["nw-token-claims-read-unverified"], har
+          PY

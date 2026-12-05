@@ -1,0 +1,50 @@
+# Custom Semgrep rules for the Northwind MCP lab. They are written for THIS code base and map to
+# the same checks as scan/static_scan.py. They are not an official or complete MCP ruleset.
+rules:
+  - id: nw-shell-true-dynamic-command
+    languages: [python]
+    severity: ERROR
+    message: A command string that is not a literal is run with shell=True. Pass an argv list instead (CWE-78).
+    metadata: {cwe: "CWE-78", owasp-mcp: "MCP05"}
+    patterns:
+      - pattern: $S.run($CMD, ..., shell=True, ...)
+      - pattern-not: $S.run("...", ..., shell=True, ...)
+
+  - id: nw-plaintext-http-endpoint
+    languages: [python]
+    severity: WARNING
+    message: Plaintext http:// endpoint. Serve MCP over TLS (CWE-319).
+    metadata: {cwe: "CWE-319", owasp-mcp: "MCP01"}
+    pattern-regex: '"http://(?!localhost|127\.0\.0\.1)[^"]+"'
+
+  - id: nw-bind-all-interfaces
+    languages: [python]
+    severity: WARNING
+    message: Binds to every network interface. Bind to loopback unless remote access is required (CWE-1327).
+    metadata: {cwe: "CWE-1327", owasp-mcp: "MCP07"}
+    pattern-regex: '"0\.0\.0\.0"'
+
+  - id: nw-hardcoded-credential
+    languages: [python]
+    severity: ERROR
+    message: Hard-coded credential in source. Load secrets from a secret manager (CWE-798).
+    metadata: {cwe: "CWE-798", owasp-mcp: "MCP01"}
+    patterns:
+      - pattern: $NAME = "..."
+      - metavariable-regex:
+          metavariable: $NAME
+          regex: (?i).*(token|secret|password|api_?key|credential).*
+
+  - id: nw-token-claims-read-unverified
+    languages: [python]
+    severity: ERROR
+    message: Token claims are read without verifying the signature (CWE-347).
+    metadata: {cwe: "CWE-347", owasp-mcp: "MCP07"}
+    pattern: decode_unverified(...)
+
+  - id: nw-client-credential-forwarded-downstream
+    languages: [python]
+    severity: ERROR
+    message: The caller's bearer token is handed to a downstream service (token passthrough).
+    metadata: {cwe: "CWE-441", owasp-mcp: "MCP01"}
+    pattern: $F(..., credential=$B or $D, ...)

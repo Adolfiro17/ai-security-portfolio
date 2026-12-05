@@ -1,0 +1,22 @@
+[
+  {
+    "rule": "S008",
+    "severity": "HIGH",
+    "where": "server/hardened_server.py:82",
+    "message": "Token claims read without verifying the signature",
+    "cwe": "CWE-347",
+    "owasp_mcp": "MCP07",
+    "status": "accepted",
+    "reason": "mutation hook, unreachable while token_validation is on"
+  },
+  {
+    "rule": "T004",
+    "severity": "INFO",
+    "where": "tool:lookup_ticket",
+    "message": "approved tool is not being served (quarantined or removed)",
+    "cwe": "",
+    "owasp_mcp": "MCP03",
+    "status": "accepted",
+    "reason": "withheld by the server"
+  }
+]

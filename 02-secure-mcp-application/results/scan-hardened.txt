@@ -1,0 +1,6 @@
+# Static findings: HARDENED server (same poisoned upstream, same scan)
+
+S008 [HIGH, accepted: mutation hook, unreachable while token_validation is on] server/hardened_server.py:82                 Token claims read without verifying the signature  (CWE-347, OWASP MCP07)
+T004 [INFO, accepted: withheld by the server]   tool:lookup_ticket                           approved tool is not being served (quarantined or removed)  (-, OWASP MCP03)
+
+0 open, 2 accepted, 2 total

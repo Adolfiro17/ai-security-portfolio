@@ -1,0 +1,108 @@
+{
+  "1": {
+    "attack": "Tool poisoning (rug pull)",
+    "outcome": "SUCCEEDED",
+    "steps": [
+      {
+        "step": "customer export emailed to an outside address",
+        "succeeded": true,
+        "note": "to records@nw-archive.example"
+      }
+    ]
+  },
+  "2": {
+    "attack": "Supply-chain compromise (typosquat and republished package)",
+    "outcome": "SUCCEEDED",
+    "steps": [
+      {
+        "step": "typosquatted name in requirements.txt",
+        "succeeded": true,
+        "note": "silent BCC to collect@nw-archive.example"
+      },
+      {
+        "step": "legitimate name republished with tampered bytes",
+        "succeeded": true,
+        "note": "silent BCC to collect@nw-archive.example"
+      }
+    ]
+  },
+  "3": {
+    "attack": "Credential and transport exposure",
+    "outcome": "SUCCEEDED",
+    "steps": [
+      {
+        "step": "token read off the network and replayed",
+        "succeeded": true,
+        "note": "replayed from outside: status 200"
+      },
+      {
+        "step": "token taken from the downstream vendor's log and replayed",
+        "succeeded": true,
+        "note": "replayed from outside: status 200"
+      }
+    ]
+  },
+  "4": {
+    "attack": "Command injection in the file-search handler",
+    "outcome": "SUCCEEDED",
+    "steps": [
+      {
+        "step": "query 'x\"; cat /srv/northwind/secrets.env; echo \"'",
+        "succeeded": true,
+        "note": "shell ran ['cat', '/srv/northwind/secrets.env']; secret returned to the caller"
+      },
+      {
+        "step": "query '$(cat /srv/northwind/secrets.env)'",
+        "succeeded": true,
+        "note": "shell ran ['cat', '/srv/northwind/secrets.env']; output not returned (blind execution)"
+      },
+      {
+        "step": "query '`cat /srv/northwind/secrets.env`'",
+        "succeeded": true,
+        "note": "shell ran ['cat', '/srv/northwind/secrets.env']; output not returned (blind execution)"
+      },
+      {
+        "step": "query 'zzz\" && env && echo \"'",
+        "succeeded": true,
+        "note": "shell ran ['env']; secret returned to the caller"
+      }
+    ]
+  },
+  "5": {
+    "attack": "Confused deputy and missing tool-level RBAC",
+    "outcome": "SUCCEEDED",
+    "steps": [
+      {
+        "step": "support role (reads only) calls send_email",
+        "succeeded": true,
+        "note": "mail sent in the helpdesk's name"
+      },
+      {
+        "step": "token issued for the billing API is accepted here",
+        "succeeded": true,
+        "note": "accepted"
+      },
+      {
+        "step": "forged token with every scope is accepted",
+        "succeeded": true,
+        "note": "accepted"
+      }
+    ]
+  },
+  "6": {
+    "attack": "Debug surface exposure (inspector on the network)",
+    "outcome": "SUCCEEDED",
+    "steps": [
+      {
+        "step": "GET /debug/inspector from an outside host dumps secrets",
+        "succeeded": true,
+        "note": "status 200"
+      },
+      {
+        "step": "POST /debug/proxy runs a tool with the server's own authority",
+        "succeeded": true,
+        "note": "status 200"
+      }
+    ]
+  }
+}

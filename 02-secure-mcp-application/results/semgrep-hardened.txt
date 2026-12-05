@@ -1,0 +1,14 @@
+                  
+                  
+┌────────────────┐
+│ 1 Code Finding │
+└────────────────┘
+                             
+    server/hardened_server.py
+   ❯❯❱ nw-token-claims-read-unverified
+          ❰❰ Blocking ❱❱
+          Token claims are read without verifying the signature (CWE-347).
+                                                                          
+           82┆ claims = decode_unverified(bearer)  # lab-accept: S008 mutation hook, unreachable while
+               token_validation is on                                                                 
+

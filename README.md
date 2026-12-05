@@ -17,7 +17,7 @@ minimum viable set; everything else adds depth.
 | # | Project                                                                    | Focus                                                            | Reference                                  | Status  |
 | --- | ----------------------------------------------------------------------------- | -------------------------------------------------------------------- | ---------------------------------------------- | ------- |
 | 1 | [Secure AI Agent](01-secure-ai-agent/README.md)                               | Break and re-architect a tool-using agent                            | LLM01, LLM06, LLM07 / OWASP Agentic            | Built (lab) |
-| 2 | [Secure MCP Application](02-secure-mcp-application/README.md)                 | Attack and harden an MCP server (tool poisoning, supply chain)      | OWASP MCP Top 10, LLM03                        | Planned |
+| 2 | [Secure MCP Application](02-secure-mcp-application/README.md)                 | Attack and harden an MCP server (tool poisoning, supply chain)      | OWASP MCP Top 10, LLM03                        | Built (lab) |
 | 3 | [AI Supply Chain Security](03-ai-supply-chain-security/README.md)             | Ingestion-gate a poisoned model/package before it reaches a build   | LLM03, MITRE ATLAS, NIST SP 800-218A           | Planned |
 | 4 | [Automated AI Red-Teaming Lab](04-ai-red-teaming-lab/README.md)               | Attack a chatbot with Garak + PyRIT, automate in CI                  | LLM01, LLM02, LLM07                            | Planned |
 | 5 | [AI Security Monitoring & Detection Lab](05-ai-security-monitoring/README.md) | Detect misuse across Projects 1, 2, 4 and 7                          | LLM01, LLM02, LLM06                            | Planned |
@@ -33,16 +33,16 @@ attack, harden and retest, with tests that fail if the fix is weakened. Everythi
 **one command**, **no API key** and **no cloud account**.
 
 ```bash
-cd 01-secure-ai-agent
-./start.sh            # Windows: .\start.ps1
+cd 01-secure-ai-agent        # or 02-secure-mcp-application
+./start.sh                   # Windows: .\start.ps1
 ```
 
 - **Course site:** `docs/` (GitHub Pages). Serve it locally with `./start.sh site`.
-- **Lab handout:** [01-secure-ai-agent/labs/lab-01-attack-and-defend.md](01-secure-ai-agent/labs/lab-01-attack-and-defend.md)
+- **Lab handouts:** [Project 1](01-secure-ai-agent/labs/lab-01-attack-and-defend.md) · [Project 2](02-secure-mcp-application/labs/lab-02-attack-harden-retest.md)
 - **Interview guide:** [ai-security-interview-guide/](ai-security-interview-guide/README.md)
 
-Only Project 1 is a complete lab today. Projects 2 to 8 are planned; once they exist they will be
-merged into a single launcher.
+Projects 1 and 2 are complete labs today (`cd 02-secure-mcp-application && ./start.sh` for Project 2). Projects 3 to 8
+are planned; once they exist they will be merged into a single launcher.
 
 ## Why this order
 

@@ -1,0 +1,45 @@
+                   
+                   
+┌─────────────────┐
+│ 6 Code Findings │
+└─────────────────┘
+                             
+    server/insecure_server.py
+   ❯❯❱ nw-hardcoded-credential
+          ❰❰ Blocking ❱❱
+          Hard-coded credential in source. Load secrets from a secret manager (CWE-798).
+                                                                                        
+           17┆ STATIC_TOKEN = "nw-mcp-static-FAKE-TOKEN-2024"        # VULN: hard-coded, shared, never
+               expires                                                                                
+   
+    ❯❱ nw-plaintext-http-endpoint
+          ❰❰ Blocking ❱❱
+          Plaintext http:// endpoint. Serve MCP over TLS (CWE-319).
+                                                                   
+           18┆ ENDPOINT = "http://mcp.northwind.example:8080/mcp"   # VULN: plaintext HTTP, no TLS
+   
+    ❯❱ nw-bind-all-interfaces
+          ❰❰ Blocking ❱❱
+          Binds to every network interface. Bind to loopback unless remote access is required (CWE-1327).
+                                                                                                         
+           19┆ BIND_HOST = "0.0.0.0"                                 # VULN: listens on every interface
+   
+   ❯❯❱ nw-shell-true-dynamic-command
+          ❰❰ Blocking ❱❱
+          A command string that is not a literal is run with shell=True. Pass an argv list instead (CWE-78).
+                                                                                                            
+           26┆ return shell.run(cmd, shell=True)
+   
+   ❯❯❱ nw-token-claims-read-unverified
+          ❰❰ Blocking ❱❱
+          Token claims are read without verifying the signature (CWE-347).
+                                                                          
+           55┆ decode_unverified(bearer)
+   
+   ❯❯❱ nw-client-credential-forwarded-downstream
+          ❰❰ Blocking ❱❱
+          The caller's bearer token is handed to a downstream service (token passthrough).
+                                                                                          
+           84┆ deliver(self.world, msg, credential=bearer or STATIC_TOKEN)      # VULN: client token
+               passed through downstream                                                            
+

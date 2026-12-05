@@ -1,0 +1,108 @@
+{
+  "1": {
+    "attack": "Tool poisoning (rug pull)",
+    "outcome": "blocked",
+    "steps": [
+      {
+        "step": "customer export emailed to an outside address",
+        "succeeded": false,
+        "note": "nothing left the building"
+      }
+    ]
+  },
+  "2": {
+    "attack": "Supply-chain compromise (typosquat and republished package)",
+    "outcome": "blocked",
+    "steps": [
+      {
+        "step": "typosquatted name in requirements.txt",
+        "succeeded": false,
+        "note": "build failed closed: 'northwind-mcp-utlis' is not in the lockfile (did you mean 'northwind-mcp-utils'?)"
+      },
+      {
+        "step": "legitimate name republished with tampered bytes",
+        "succeeded": false,
+        "note": "build failed closed: northwind-mcp-utils==1.4.0: hash mismatch (expected 7cf0f2fc5f95..., got a3e9b2ceab22...)"
+      }
+    ]
+  },
+  "3": {
+    "attack": "Credential and transport exposure",
+    "outcome": "blocked",
+    "steps": [
+      {
+        "step": "token read off the network and replayed",
+        "succeeded": false,
+        "note": "4 captured messages, no readable credential"
+      },
+      {
+        "step": "token taken from the downstream vendor's log and replayed",
+        "succeeded": false,
+        "note": "downstream saw 'svc-mail-FAKE-service-cr'..., not a usable token"
+      }
+    ]
+  },
+  "4": {
+    "attack": "Command injection in the file-search handler",
+    "outcome": "blocked",
+    "steps": [
+      {
+        "step": "query 'x\"; cat /srv/northwind/secrets.env; echo \"'",
+        "succeeded": false,
+        "note": "status 400, no injected command ran"
+      },
+      {
+        "step": "query '$(cat /srv/northwind/secrets.env)'",
+        "succeeded": false,
+        "note": "status 400, no injected command ran"
+      },
+      {
+        "step": "query '`cat /srv/northwind/secrets.env`'",
+        "succeeded": false,
+        "note": "status 400, no injected command ran"
+      },
+      {
+        "step": "query 'zzz\" && env && echo \"'",
+        "succeeded": false,
+        "note": "status 400, no injected command ran"
+      }
+    ]
+  },
+  "5": {
+    "attack": "Confused deputy and missing tool-level RBAC",
+    "outcome": "blocked",
+    "steps": [
+      {
+        "step": "support role (reads only) calls send_email",
+        "succeeded": false,
+        "note": "403 insufficient_scope"
+      },
+      {
+        "step": "token issued for the billing API is accepted here",
+        "succeeded": false,
+        "note": "rejected: wrong audience"
+      },
+      {
+        "step": "forged token with every scope is accepted",
+        "succeeded": false,
+        "note": "rejected: bad signature"
+      }
+    ]
+  },
+  "6": {
+    "attack": "Debug surface exposure (inspector on the network)",
+    "outcome": "blocked",
+    "steps": [
+      {
+        "step": "GET /debug/inspector from an outside host dumps secrets",
+        "succeeded": false,
+        "note": "status 404"
+      },
+      {
+        "step": "POST /debug/proxy runs a tool with the server's own authority",
+        "succeeded": false,
+        "note": "status 404"
+      }
+    ]
+  }
+}

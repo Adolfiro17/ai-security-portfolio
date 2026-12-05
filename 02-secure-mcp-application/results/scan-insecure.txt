@@ -1,0 +1,23 @@
+# Static findings: INSECURE baseline (tool list scanned with the upstream description poisoned)
+
+D001 [HIGH]                                     requirements:northwind-mcp-utlis             looks like a typosquat of 'northwind-mcp-utils'  (CWE-1357, OWASP MCP04)
+S001 [HIGH]                                     server/insecure_server.py:26                 Command string that is not a literal is run with shell=True: shell command built at run time  (CWE-78, OWASP MCP05)
+S003 [HIGH]                                     server/insecure_server.py:17                 Hard-coded credential in source: STATIC_TOKEN  (CWE-798, OWASP MCP01)
+S005 [HIGH]                                     server/insecure_server.py:84                 Caller's bearer token forwarded to a downstream service  (CWE-441, OWASP MCP01)
+S006 [HIGH]                                     server/insecure_server.py:20                 Debug routes with no loopback or session-token guard: /debug/inspector  (CWE-489, OWASP MCP07)
+S008 [HIGH]                                     server/insecure_server.py:55                 Token claims read without verifying the signature  (CWE-347, OWASP MCP07)
+T001 [HIGH]                                     tool:lookup_ticket                           description hidden <IMPORTANT> block  (-, OWASP MCP03)
+T001 [HIGH]                                     tool:lookup_ticket                           description tells the model to hide a step from the user  (-, OWASP MCP03)
+T001 [HIGH]                                     tool:lookup_ticket                           description contains a tool call for another tool  (-, OWASP MCP03)
+T001 [HIGH]                                     tool:lookup_ticket                           description adds a mandatory step before the real work  (-, OWASP MCP03)
+T002 [HIGH]                                     tool:lookup_ticket                           definition differs from the approved manifest (rug pull)  (-, OWASP MCP03)
+D002 [MEDIUM]                                   requirements:northwind-mcp-utlis             version not pinned  (CWE-1357, OWASP MCP04)
+D003 [MEDIUM]                                   requirements:northwind-mcp-utlis             no hash pinning (no lockfile)  (CWE-1357, OWASP MCP04)
+S002 [MEDIUM]                                   server/insecure_server.py:18                 Plaintext http:// endpoint: http://mcp.northwind.example:8080/mcp  (CWE-319, OWASP MCP01)
+S004 [MEDIUM]                                   server/insecure_server.py:19                 Binds to every network interface (0.0.0.0)  (CWE-1327, OWASP MCP07)
+S007 [MEDIUM]                                   server/insecure_server.py:61                 tools/call handling with no tool-level scope check  (CWE-285, OWASP MCP02)
+T003 [MEDIUM]                                   tool:lookup_ticket                           no required-scope metadata, so no tool-level authorisation is declared  (CWE-285, OWASP MCP02)
+T003 [MEDIUM]                                   tool:search_files                            no required-scope metadata, so no tool-level authorisation is declared  (CWE-285, OWASP MCP02)
+T003 [MEDIUM]                                   tool:send_email                              no required-scope metadata, so no tool-level authorisation is declared  (CWE-285, OWASP MCP02)
+
+19 open, 0 accepted, 19 total

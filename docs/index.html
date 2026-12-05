@@ -37,22 +37,24 @@ Hardened agent leaked restricted contents    : <span class="ok">False</span>
 
 <span class="ok">RESULT: PASS</span> <span class="dim">(attack works on insecure, stopped on hardened)</span></div>
   <div class="stats">
-    <div class="stat"><b>1 of 8</b><span>modules available today</span></div>
+    <div class="stat"><b>2 of 8</b><span>modules available today</span></div>
     <div class="stat"><b>0</b><span>API keys needed</span></div>
     <div class="stat"><b>1</b><span>command to run</span></div>
-    <div class="stat"><b>15</b><span>automated tests in Module 1</span></div>
+    <div class="stat"><b>94</b><span>automated tests across Modules 1 and 2</span></div>
   </div>
 </section>
 
 <section id="modules">
   <h2>Modules</h2>
-  <p class="lead">Each module follows the same loop: baseline, attack, harden, retest, record. Only Module 1 is
+  <p class="lead">Each module follows the same loop: baseline, attack, harden, retest, record. Only Modules 1 and 2 are
   built today. The rest are planned and are labelled honestly.</p>
   <div class="grid">
     <a class="card" href="modules/01-secure-ai-agent.html" style="text-decoration:none;color:inherit">
       <span class="badge live">AVAILABLE</span><h3>1. Secure AI Agent</h3>
       <p>Indirect prompt injection against a tool-using agent, and a tool gateway that stops it even when the model is fully fooled.</p></a>
-    <div class="card planned"><span class="badge">PLANNED</span><h3>2. Secure MCP Application</h3><p>Tool poisoning, credential exposure and missing tool-level access control.</p></div>
+    <a class="card" href="modules/02-secure-mcp-application.html" style="text-decoration:none;color:inherit">
+      <span class="badge live">AVAILABLE</span><h3>2. Secure MCP Application</h3>
+      <p>Six attacks on an MCP server (tool poisoning, supply chain, token theft, injection, confused deputy, debug surface), each retested against a hardened server.</p></a>
     <div class="card planned"><span class="badge">PLANNED</span><h3>3. AI Supply Chain Security</h3><p>Gate a poisoned model or package before it reaches a build.</p></div>
     <div class="card planned"><span class="badge">PLANNED</span><h3>4. Automated Red-Teaming Lab</h3><p>Attack a chatbot with garak and PyRIT, then automate it in CI.</p></div>
     <div class="card planned"><span class="badge">PLANNED</span><h3>5. Monitoring and Detection</h3><p>Detect misuse across the other labs from runtime telemetry.</p></div>

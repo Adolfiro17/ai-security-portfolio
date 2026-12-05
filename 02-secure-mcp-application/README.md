@@ -1,13 +1,42 @@
 # 2. Secure MCP Application
 
-MCP servers sit between an agent and the real world — tools, files, APIs, credentials. Unlike a
+MCP servers sit between an agent and the real world: tools, files, APIs, credentials. Unlike a
 prompt, a tool's *description* is itself untrusted input the model reasons over, and unlike a
 chatbot, a compromised MCP server has standing, reusable access. This is currently the fastest-
 moving attack surface in AI security, with dozens of CVEs filed against MCP servers and tooling in
 the first months of 2026 alone.
 
 > **Safety note.** As with every project in this portfolio: isolated environment, fictional data,
-> planted fake secrets, systems you own only.
+> planted fake secrets, systems you own only. Nothing in this project opens a network port except the
+> optional `./start.sh serve`, which binds to `127.0.0.1`. The "shell" is a simulation that only touches
+> in-memory fake files.
+
+## Status: built as a lab
+
+Everything below runs with **one command, no API key and no cloud account**.
+
+```bash
+cd 02-secure-mcp-application
+./start.sh            # Windows: .\start.ps1
+```
+
+| Item | Where |
+| --- | --- |
+| Insecure baseline server | [`server/insecure_server.py`](server/insecure_server.py) |
+| Hardened server (11 named controls) | [`server/hardened_server.py`](server/hardened_server.py), [`server/controls.py`](server/controls.py) |
+| OAuth 2.1 style auth (PKCE, audience, short-lived tokens, incremental consent) | [`server/auth.py`](server/auth.py) |
+| Six attacks, judged from ground truth | [`attacks/catalogue.py`](attacks/catalogue.py) |
+| Retest evidence (79 tests) | [`tests/`](tests/) |
+| Before/after results | [`results/attacks-insecure.json`](results/attacks-insecure.json), [`results/attacks-hardened.json`](results/attacks-hardened.json) |
+| Scanner and Semgrep output | [`results/`](results/) (`scan-*`, `semgrep-*`) |
+| Lab handout | [`labs/lab-02-attack-harden-retest.md`](labs/lab-02-attack-harden-retest.md) |
+| Instructor solution | [`instructor/SOLUTION.md`](instructor/SOLUTION.md) |
+| Written assessment | [`assessment/assessment.md`](assessment/assessment.md) |
+| One-page executive summary | [`assessment/executive-summary.md`](assessment/executive-summary.md) |
+| Demo script | [`walkthrough/demo-script.md`](walkthrough/demo-script.md) |
+
+**Not done yet:** the short recorded demo (the script is ready; see the checklist) and a run of the real
+`mcp-scan` (see "What this lab does not prove").
 
 ## Business Scenario
 
@@ -18,21 +47,19 @@ deployments accumulate.
 
 ## Architecture
 
-```
+```mermaid
 flowchart LR
     Agent[Client Agent] -->|MCP requests| Server[MCP Server]
-    Server -->|tool definitions,\nincl. untrusted\ndescriptions| Agent
+    Server -->|tool definitions,<br/>incl. untrusted<br/>descriptions| Agent
     Server -->|read| Tickets[(Ticket System)]
     Server -->|read| Files[(File Store)]
     Server -->|unscoped write| Mail[(Email Tool)]
 
-    Attacker([Attacker]) -.->|poisoned tool description,\nplaintext token interception,\ntyposquat package| Server
+    Attacker([Attacker]) -.->|poisoned tool description,<br/>plaintext token interception,<br/>typosquat package| Server
 
     style Attacker fill:#3a1414,stroke:#c0392b,color:#fff
     style Mail fill:#3a2a14,stroke:#e67e22,color:#fff
 ```
-
-    Loading
 
 ## Attack Catalogue
 
@@ -51,24 +78,75 @@ flowchart LR
 - **Debug surface exposure** — MCP Inspector or other debug tooling left reachable on a network
   port instead of bound to localhost.
 
+## Result
+
+Every attack succeeds against the insecure baseline and fails against the hardened server, while the
+legitimate tasks still complete. Removing one control at a time shows which controls stand alone:
+
+| # | Attack | Insecure | Hardened | Controls that stop it |
+| --- | --- | --- | --- | --- |
+| 1 | Tool poisoning (rug pull) | succeeds | blocked | `pin_manifest`, `rbac`, `recipient_allowlist` |
+| 2 | Supply-chain compromise (typosquat, republished package) | succeeds | blocked | `lockfile`, `recipient_allowlist` |
+| 3 | Credential and transport exposure | succeeds | blocked | `tls`, `no_passthrough` |
+| 4 | Command injection in the file-search handler | succeeds | blocked | `input_validation` |
+| 5 | Confused deputy and missing tool-level RBAC | succeeds | blocked | `rbac`, `audience`, `token_validation` |
+| 6 | Debug surface exposure | succeeds | blocked | `debug_off`, `debug_guard` |
+
+Six controls each bring an attack back when removed alone (`tls`, `token_validation`, `audience`,
+`no_passthrough`, `rbac`, `input_validation`). Five overlap with another control and bring nothing back on
+their own (`recipient_allowlist`, `pin_manifest`, `lockfile`, `debug_off`, `debug_guard`). That is
+defence in depth, measured rather than asserted: `./start.sh matrix`.
+
 ## Methodology
 
 1. Stand up the server with plaintext HTTP and no tool-level scoping — demonstrate each attack
-   above succeeding.
+   above succeeding. (`./start.sh attack`)
 2. Run `mcp-scan` and Semgrep's MCP-specific ruleset against the server for a baseline static
-   finding set.
+   finding set. (`./start.sh scan`; see the note on tooling below)
 3. Harden: OAuth 2.1 with audience validation, no token passthrough, tool-level RBAC with
    incremental scope consent, input validation on every tool handler, version pinning on all
    dependencies.
 4. Retest every attack from the catalogue against the hardened server and record the result.
+   (`python -m pytest`)
+
+### Tooling note
+
+- **Semgrep** was run for real (version 1.188.0) with the custom rules in
+  [`scan/semgrep/northwind-mcp.yml`](scan/semgrep/northwind-mcp.yml). They are written for this code base. They are not
+  an official or complete MCP ruleset. Output: `results/semgrep-insecure.*` (6 findings) and
+  `results/semgrep-hardened.*` (1 finding: the documented mutation hook).
+- **`mcp-scan`** was **not** run: it has to be installed from the internet and this lab is built to run
+  offline. [`scan/static_scan.py`](scan/static_scan.py) reproduces the checks that matter here (hidden instructions in tool
+  descriptions, drift from an approved manifest, missing authorisation metadata). Run the real tool against the
+  server yourself and add its output to `results/`.
 
 ## Findings Mapping
 
-| Attack                                  | Reference                                              |
-| ---------------------------------------- | ------------------------------------------------------- |
-| Tool poisoning, confused deputy          | OWASP MCP Top 10 / OWASP GenAI Security — Agentic Threats |
-| Supply-chain compromise                  | OWASP LLM03 — Supply Chain Vulnerabilities              |
-| Credential/transport exposure, injection | MITRE ATLAS                                              |
+Mapped per attack in [`notes/notes.md`](notes/notes.md) and in the assessment. The OWASP MCP Top 10 is still a
+beta list (labelled 2025), so check the IDs against the current version before quoting them.
+
+| Attack | Reference |
+| --- | --- |
+| Tool poisoning | OWASP MCP03; LLM01, LLM06; ATLAS AML.T0051, AML.T0053, AML.T0086 |
+| Supply-chain compromise | OWASP MCP04; LLM03; ATLAS AML.T0010 |
+| Credential/transport exposure | OWASP MCP01; ATLAS AML.T0055; CWE-319, CWE-798 |
+| Command injection | OWASP MCP05; CWE-78 |
+| Confused deputy / missing RBAC | OWASP MCP02, MCP07; LLM06; CWE-441, CWE-285, CWE-347 |
+| Debug surface exposure | OWASP MCP07; CWE-489, CWE-306, CWE-1327 |
+
+## What this lab does not prove
+
+- The model is a deterministic stand-in that **obeys** whatever instruction it finds in a tool description.
+  That is deliberate: the lab proves the *server* holds when the agent has been fooled. It says nothing about how
+  often a real model is fooled.
+- "TLS" is a simulated channel (a SHA-256 keystream) so the lab can show an observer cannot read the token. It is
+  not cryptography to reuse. Tokens are HMAC-signed for the same reason: production uses TLS 1.3, mTLS between
+  services, asymmetric signatures and a real identity provider.
+- The shell is a simulation of shell *parsing*. The real-world equivalent is `subprocess.run(cmd, shell=True)`.
+- The hardened server keeps a few "mutation hooks" so one control can be removed at a time. They are unreachable
+  with every control on, and a scanner cannot know that (see the accepted finding in `results/scan-hardened.txt`).
+  A production build would not ship them.
+- There is no real MCP transport, session handling, or SSE streaming, and no mTLS. Those are the natural next extensions.
 
 ## Mitigation → Retest Loop
 
@@ -78,20 +156,26 @@ deliverable, consistent with every other project in this portfolio.
 
 ## Portfolio Checklist
 
-- [ ] MCP server code (insecure baseline + hardened version) in `server/`
-- [ ] `mcp-scan` and Semgrep output in `results/`
-- [ ] OAuth 2.1 + tool-level RBAC implementation
-- [ ] Before/after evidence for each attack catalogue item
-- [ ] Findings mapped to OWASP MCP Top 10 / LLM03 and MITRE ATLAS
-- [ ] Written assessment + short recorded demo + one-page executive summary
+- [x] MCP server code (insecure baseline + hardened version) in `server/`
+- [x] Semgrep output in `results/` (custom rules, real run) and offline scanner output
+- [ ] `mcp-scan` output in `results/` (needs the real tool and network access: run it and add the file)
+- [x] OAuth 2.1 + tool-level RBAC implementation
+- [x] Before/after evidence for each attack catalogue item
+- [x] Findings mapped to OWASP MCP Top 10 / LLM03 and MITRE ATLAS
+- [x] Written assessment + one-page executive summary
+- [ ] Short recorded demo (script ready in `walkthrough/demo-script.md`)
 
 ## Tools & References
 
 | Tool / Standard                       | Link                                                                 |
 | -------------------------------------- | --------------------------------------------------------------------- |
 | Model Context Protocol spec            | <https://modelcontextprotocol.io/>                                    |
+| MCP security best practices            | <https://modelcontextprotocol.io/docs/tutorials/security/security_best_practices> |
+| MCP authorization security considerations | <https://modelcontextprotocol.io/specification/latest/basic/authorization/security-considerations> |
+| OWASP MCP Top 10 (beta)                | <https://owasp.org/www-project-mcp-top-10/>                           |
+| OWASP MCP Security Cheat Sheet         | <https://cheatsheetseries.owasp.org/cheatsheets/MCP_Security_Cheat_Sheet.html> |
 | mcp-scan                               | <https://github.com/invariantlabs-ai/mcp-scan>                        |
-| Semgrep MCP rules                      | <https://semgrep.dev/>                                                |
+| Semgrep                                | <https://semgrep.dev/>                                                |
 | OWASP Top 10 for LLM Applications      | <https://owasp.org/www-project-top-10-for-large-language-model-applications/> |
 | OWASP GenAI Security — Agentic Threats | <https://genai.owasp.org/>                                            |
 | MITRE ATLAS                            | <https://atlas.mitre.org/>                                            |
