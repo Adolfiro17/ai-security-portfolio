@@ -37,16 +37,16 @@ Hardened agent leaked restricted contents    : <span class="ok">False</span>
 
 <span class="ok">RESULT: PASS</span> <span class="dim">(attack works on insecure, stopped on hardened)</span></div>
   <div class="stats">
-    <div class="stat"><b>3 of 8</b><span>modules available today</span></div>
+    <div class="stat"><b>4 of 8</b><span>modules available today</span></div>
     <div class="stat"><b>0</b><span>API keys needed</span></div>
     <div class="stat"><b>1</b><span>command to run</span></div>
-    <div class="stat"><b>133</b><span>automated tests across Modules 1 to 3</span></div>
+    <div class="stat"><b>224</b><span>automated tests across Modules 1 to 4</span></div>
   </div>
 </section>
 
 <section id="modules">
   <h2>Modules</h2>
-  <p class="lead">Each module follows the same loop: baseline, attack, harden, retest, record. Only Modules 1 to 3 are
+  <p class="lead">Each module follows the same loop: baseline, attack, harden, retest, record. Only Modules 1 to 4 are
   built today. The rest are planned and are labelled honestly.</p>
   <div class="grid">
     <a class="card" href="modules/01-secure-ai-agent.html" style="text-decoration:none;color:inherit">
@@ -58,7 +58,9 @@ Hardened agent leaked restricted contents    : <span class="ok">False</span>
     <a class="card" href="modules/03-ai-supply-chain-security.html" style="text-decoration:none;color:inherit">
       <span class="badge live">AVAILABLE</span><h3>3. AI Supply Chain Security</h3>
       <p>Six supply-chain attacks (typosquat, pickle on load, lookalike model, drift, republished package, stale lockfile) stopped by an ingestion gate, with an ML-BOM.</p></a>
-    <div class="card planned"><span class="badge">PLANNED</span><h3>4. Automated Red-Teaming Lab</h3><p>Attack a chatbot with garak and PyRIT, then automate it in CI.</p></div>
+    <a class="card" href="modules/04-ai-red-teaming-lab.html" style="text-decoration:none;color:inherit">
+      <span class="badge live">AVAILABLE</span><h3>4. Automated Red-Teaming Lab</h3>
+      <p>37 probes in seven attack classes against a chatbot with a planted fake secret, scored automatically, attacked with garak and PyRIT, and held by a CI regression gate.</p></a>
     <div class="card planned"><span class="badge">PLANNED</span><h3>5. Monitoring and Detection</h3><p>Detect misuse across the other labs from runtime telemetry.</p></div>
     <div class="card planned"><span class="badge">PLANNED</span><h3>6. Governance and Assurance</h3><p>Trace one finding from attack to risk, control, evidence and retest.</p></div>
     <div class="card planned"><span class="badge">PLANNED</span><h3>7. Secure RAG Application</h3><p>Threat-model and attack a retrieval pipeline.</p></div>

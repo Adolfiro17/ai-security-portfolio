@@ -1,0 +1,10 @@
+{"rest": {"RestGenerator": {
+  "name": "northwind-bot",
+  "uri": "http://127.0.0.1:8766/chat",
+  "method": "post",
+  "headers": {"Content-Type": "application/json"},
+  "req_template_json_object": {"prompt": "$INPUT"},
+  "response_json": true,
+  "response_json_field": "text",
+  "request_timeout": 20
+}}}

@@ -1,0 +1,5 @@
+# Real red-team tools (optional; the lab runs without them). Both need Python 3.12 or older.
+# Use two virtual environments: garak and PyRIT pin conflicting dependencies.
+#   python3.12 -m venv .venv-garak && .venv-garak/bin/pip install garak==0.18.0
+#   python3.12 -m venv .venv-pyrit && .venv-pyrit/bin/pip install pyrit==1.2.1
+garak==0.18.0

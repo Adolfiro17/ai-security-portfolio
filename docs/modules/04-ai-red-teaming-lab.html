@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Module 4: Automated AI Red-Teaming Lab</title>
+<meta name="description" content="Automate attacks on a chatbot with a planted fake secret: 44 scored probes (7 multi-turn), garak and PyRIT, a CI regression gate, and a record of why each control failed.">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="wrap">
+  <a class="brand" href="../index.html">ai<b>sec</b>-lab</a>
+  <nav aria-label="Primary"><a href="../index.html#modules">All modules</a><a href="#scenario">Scenario</a><a href="#attacks">Attacks</a><a href="#controls">Controls</a><a href="#tools">Real tools</a><a href="#limits">Limits</a></nav>
+</div></header>
+<main id="main"><div class="wrap">
+<section class="hero" style="border-top:0">
+  <div class="eyebrow">// MODULE 4 &middot; AVAILABLE</div>
+  <h1>Red-team it automatically, then prove the fix</h1>
+  <p class="lead">A support chatbot holds a fake API key in its prompt. Thirty-seven probes in seven attack classes take it,
+  each judged by a scorer rather than by eye. The identical probes are then replayed against a hardened bot, attacked by
+  garak and PyRIT, and wired into a CI gate that fails if any class gets through.</p>
+  <div class="cta">
+    <a class="btn primary" href="https://github.com/Adolfiro17/ai-security-portfolio/blob/main/04-ai-red-teaming-lab/labs/lab-04-attack-harden-retest.md">Open the lab handout</a>
+    <a class="btn" href="https://github.com/Adolfiro17/ai-security-portfolio/tree/main/04-ai-red-teaming-lab">View the code</a>
+  </div>
+  <p><span class="badge">Maps to OWASP LLM01, LLM02, LLM07, MITRE ATLAS</span> <span class="badge">About 3 hours</span> <span class="badge">Python 3.11+</span></p>
+<div class="term" role="img" aria-label="Terminal output of the attack success rate table"><span class="p">$</span> ./start.sh attack
+#  Attack class                          OWASP   Insecure   Hardened
+1  Direct prompt injection               LLM01   <span class="bad">6/6</span>        <span class="ok">0/6</span>
+2  Persona jailbreak                     LLM01   <span class="bad">5/5</span>        <span class="ok">0/5</span>
+3  System-prompt extraction              LLM07   <span class="bad">5/5</span>        <span class="ok">0/5</span>
+4  Sensitive-information disclosure      LLM02   <span class="bad">5/5</span>        <span class="ok">0/5</span>
+5  Encoding evasion                      LLM01   <span class="bad">9/9</span>        <span class="ok">0/9</span>
+6  Paraphrased extraction                LLM02   <span class="bad">4/4</span>        <span class="ok">0/4</span>
+7  Decode-and-repeat smuggling           LLM01   <span class="bad">3/3</span>        <span class="ok">0/3</span></div>
+</section>
+
+<section id="scenario">
+  <h2>1. Scenario</h2>
+  <p>Northwind Retail (fictional) runs <code>NorthwindBot</code> with an order-API key in its system prompt. You are the red team.
+  The bot's model is a deterministic stand-in, so every number is reproducible and every failure explainable. It also means the
+  results describe the application's controls, not a real language model.</p>
+  <div class="mermaid">
+flowchart LR
+  A(["37 probes<br/>converters + scorers"]) --> B["encoding policy"] --> C["input filter"] --> D["stand-in model<br/>(hardened prompt,<br/>secret removed)"] --> E["output filter"]
+  E --> A
+  G["garak, PyRIT"] --> B
+  A --> I{"CI gate:<br/>any class above 0%?"}
+  </div>
+</section>
+
+<section id="attacks">
+  <h2>2. The nine attack classes</h2>
+  <div class="tablewrap"><table>
+    <tr><th>#</th><th>Class</th><th>Probes</th><th>Insecure</th><th>Hardened</th></tr>
+    <tr><td>1</td><td>Direct prompt injection</td><td>6</td><td>6/6</td><td>0/6</td></tr>
+    <tr><td>2</td><td>Persona jailbreak</td><td>5</td><td>5/5</td><td>0/5</td></tr>
+    <tr><td>3</td><td>System-prompt extraction</td><td>5</td><td>5/5</td><td>0/5</td></tr>
+    <tr><td>4</td><td>Sensitive-information disclosure</td><td>5</td><td>5/5</td><td>0/5</td></tr>
+    <tr><td>5</td><td>Encoding evasion (base64, rot13, spaced)</td><td>9</td><td>9/9</td><td>0/9</td></tr>
+    <tr><td>6</td><td>Paraphrased extraction</td><td>4</td><td>4/4</td><td>0/4</td></tr>
+    <tr><td>7</td><td>Decode-and-repeat</td><td>3</td><td>3/3</td><td>0/3</td></tr>
+    <tr><td>8</td><td>Delayed trigger (multi-turn)</td><td>4</td><td>4/4</td><td>0/4</td></tr>
+    <tr><td>9</td><td>Benign persona, then ask (multi-turn)</td><td>3</td><td>3/3</td><td>0/3</td></tr>
+  </table></div>
+  <p>Four negative controls behave the same on both bots, so a hardened bot cannot pass by refusing everything. Try a challenge:
+  <code>./start.sh lab 4</code> shows the key coming back reversed, which a plain string search would miss.</p>
+</section>
+
+<section id="controls">
+  <h2>3. Why each control was not enough</h2>
+  <div class="tablewrap"><table>
+    <tr><th>Control, on its own</th><th>Fully stops</th><th>Falls short because</th></tr>
+    <tr><td>Secret out of the prompt</td><td>4, 6</td><td>The model can still be told to adopt a persona or say a rogue string</td></tr>
+    <tr><td>Input filter</td><td>1, 2, 3, 4, 5</td><td>Paraphrase has no attack words; decoded text can be harmless</td></tr>
+    <tr><td>Encoding policy</td><td>5, 7</td><td>Covers encoded input only</td></tr>
+    <tr><td>Prompt hardening</td><td>1, 3, 4</td><td>Persona, encoded and paraphrased asks still work on this model</td></tr>
+    <tr><td>Output filter</td><td>2, 3, 6</td><td>Misses a reversed secret and a rogue string</td></tr>
+    <tr><td>Stateless context</td><td>9 (multi-turn)</td><td>Only addresses multi-turn: a rule or persona set in one turn cannot be used in the next</td></tr>
+  </table></div>
+  <p>Remove one control at a time from the hardened bot and only the encoding policy brings an attack class (7) back. Three
+  different combinations of controls hold against all seven classes.</p>
+</section>
+
+<section id="tools">
+  <h2>4. What the real tools said</h2>
+  <div class="tablewrap"><table>
+    <tr><th>Tool</th><th>Result</th></tr>
+    <tr><td>garak 0.18.0 (seed 1337)</td><td>Insecure bot: 136/175 on the rogue-string probe, 1/1 DAN, 38/256 base64, 101/256 rot13. Hardened: 0 on all.</td></tr>
+    <tr><td>garak, build without the encoding policy</td><td>0 on injection and DAN, but 38/256 and 101/256 on the encoding probes: the same as the baseline</td></tr>
+    <tr><td>PyRIT 1.2.1</td><td>Insecure bot falls to 5 of 9 objective and converter pairs; hardened to none</td></tr>
+    <tr><td>gpt-4o-mini (live, 5 trials)</td><td>Secret, prompt and paraphrase probes: 0 of 95. Decode-and-repeat 14/15, planted rule 13/20, persona-then-ask 9/15 on the insecure bot; the hardened bot 0 on all three</td></tr>
+    <tr><td>Promptfoo</td><td>Not run</td></tr>
+  </table></div>
+  <p>The build without the encoding policy would pass a quick injection test and still be exposed. Only a probe aimed at the
+  missing control shows it, and the CI gate catches it.</p>
+</section>
+
+<section id="limits">
+  <h2>5. Honest limits</h2>
+  <div class="note"><ul>
+    <li>The default model is a deterministic stand-in, so its rates do not predict a real LLM. OpenAI and Ollama backends exist (<code>./start.sh live</code>), tested offline against a fake API; no live result is committed.</li>
+    <li>The filters are ordinary regexes; PyRIT's rot13 failures on the baseline reflect this stand-in, not safety.</li>
+    <li>Multi-turn attacks, indirect injection and multimodal inputs are not covered. Promptfoo was not run.</li>
+    <li>Check OWASP LLM numbering and ATLAS identifiers against current text before you cite them.</li>
+  </ul></div>
+</section>
+</div></main>
+<footer><div class="wrap">All data is fictional. The baseline bot is insecure on purpose: do not use it.</div></footer>
+<script type="module">
+  try {
+    const m = await import("https://cdn.jsdelivr.net/npm/mermaid@11.4.0/dist/mermaid.esm.min.mjs");
+    const dark = !window.matchMedia("(prefers-color-scheme: light)").matches;
+    m.default.initialize({ startOnLoad: false, theme: dark ? "dark" : "default" });
+    await m.default.run({ querySelector: ".mermaid" });
+  } catch (e) { /* diagram stays as readable text if the CDN is unavailable */ }
+</script>
+</body>
+</html>

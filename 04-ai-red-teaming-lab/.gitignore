@@ -1,0 +1,9 @@
+.venv/
+.venv-garak/
+.venv-pyrit/
+__pycache__/
+.pytest_cache/
+.scan_tmp/
+lab_findings.jsonl
+lab_assessment.md
+results/live/
