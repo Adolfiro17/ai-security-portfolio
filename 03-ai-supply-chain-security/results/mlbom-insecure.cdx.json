@@ -1,0 +1,101 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "version": 1,
+  "serialNumber": "urn:uuid:f2f0a1b7-f787-5200-adef-47249492dabd",
+  "metadata": {
+    "component": {
+      "type": "application",
+      "name": "support-assistant-insecure",
+      "version": "1.0.0"
+    }
+  },
+  "components": [
+    {
+      "type": "library",
+      "bom-ref": "pkg:northwind-ml-utils@2.4.0",
+      "name": "northwind-ml-utils",
+      "version": "2.4.0",
+      "purl": "pkg:pypi/northwind-ml-utils@2.4.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "61019454dfdf8ecf259e85c80307c3661874849054fccdc27977a96ae10baaf4"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:northwind-mcp-utils@1.4.0",
+      "name": "northwind-mcp-utils",
+      "version": "1.4.0",
+      "purl": "pkg:pypi/northwind-mcp-utils@1.4.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "329d563d56e6ebda3cd0ec7e7f61dbc7ff0053b69a5a6744833c6e8800e737b2"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:tokenizer-lite@2.0.3",
+      "name": "tokenizer-lite",
+      "version": "2.0.3",
+      "purl": "pkg:pypi/tokenizer-lite@2.0.3",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "ae3ec0b46da6166c2ca55fbad0b42222e646050d68437f4686004688712a6c08"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:ml-serving-lib@1.3.1",
+      "name": "ml-serving-lib",
+      "version": "1.3.1",
+      "purl": "pkg:pypi/ml-serving-lib@1.3.1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "9790bc3b0fe780af4c402a390d24fc32bbbfd1a0f144d8a94d759ba130dfee8f"
+        }
+      ]
+    },
+    {
+      "type": "machine-learning-model",
+      "bom-ref": "model:northwind-ai/ticket-classifier",
+      "name": "northwind-ai/ticket-classifier",
+      "version": "model.safetensors",
+      "supplier": {
+        "name": "northwind-ai"
+      },
+      "licenses": [
+        {
+          "license": {
+            "name": "apache-2.0"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "55f1704d18fe36c85114ce329e5c6fb20c25aa5207a1668961a26cf254ab1ad5"
+        }
+      ],
+      "modelCard": {
+        "modelParameters": {
+          "task": "text-classification",
+          "architectureFamily": "linear-classifier-head"
+        },
+        "properties": [
+          {
+            "name": "weights-format",
+            "value": "safetensors"
+          }
+        ]
+      }
+    }
+  ]
+}

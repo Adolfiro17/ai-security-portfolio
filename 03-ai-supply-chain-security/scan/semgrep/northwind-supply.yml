@@ -1,0 +1,25 @@
+rules:
+  - id: nw-pickle-loads-untrusted-model
+    languages: [python]
+    severity: ERROR
+    message: pickle.loads on a downloaded model file executes code chosen by the file's author. Use safetensors, or scan first.
+    pattern: pickle.loads(...)
+    metadata: {cwe: "CWE-502"}
+  - id: nw-trust-model-card
+    languages: [python]
+    severity: WARNING
+    message: A model card is self-declared metadata. Comparing its publisher field is not provenance; verify a signature over the digest.
+    pattern: $CARD.get("publisher") == ...
+    metadata: {cwe: "CWE-345"}
+  - id: nw-highest-version-wins
+    languages: [python]
+    severity: WARNING
+    message: Choosing the highest version across every index lets a public package beat an internal one (dependency confusion).
+    pattern: max($POOL, key=...)
+    metadata: {cwe: "CWE-829"}
+  - id: nw-install-without-digest-check
+    languages: [python]
+    severity: WARNING
+    message: A package is installed (and its hook run) without comparing its digest to a lockfile.
+    pattern: $WORLD.run_hook($PKG)
+    metadata: {cwe: "CWE-494"}

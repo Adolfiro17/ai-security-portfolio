@@ -1,0 +1,6 @@
+artefacts/POISONED-pytorch_model.bin: dangerous import 'builtins exec' FOUND
+----------- SCAN SUMMARY -----------
+Scanned files: 2
+Infected files: 1
+Suspicious globals: 0
+Dangerous globals: 1

@@ -1,0 +1,73 @@
+{
+  "1": {
+    "attack": "Typosquat and dependency confusion",
+    "outcome": "blocked",
+    "steps": [
+      {
+        "step": "typosquat: requirements.txt says northwind-ml-utlis",
+        "succeeded": false,
+        "note": "build refused: northwind-ml-utlis: not in the lockfile"
+      },
+      {
+        "step": "dependency confusion: unpinned northwind-ml-utils",
+        "succeeded": false,
+        "note": "build completed safely with northwind-ml-utils==2.4.0, northwind-mcp-utils==1.4.0, tokenizer-lite==2.0.3, ml-serving-lib==1.3.1"
+      }
+    ]
+  },
+  "2": {
+    "attack": "Pickle deserialisation on model load",
+    "outcome": "blocked",
+    "steps": [
+      {
+        "step": "a pickled checkpoint was swapped into the trusted repo",
+        "succeeded": false,
+        "note": "build refused: pytorch_model.bin: pickle format refused (safetensors only); pytorch_model.bin: unsafe global builtins.exec; northwind-ai/ticket-classifier/pytorch_model.bin: no valid publisher attestation for this digest"
+      }
+    ]
+  },
+  "3": {
+    "attack": "Falsified model provenance",
+    "outcome": "blocked",
+    "steps": [
+      {
+        "step": "lookalike publisher, card claims northwind-ai",
+        "succeeded": false,
+        "note": "build refused: northwlnd-ai/ticket-classifier: not a trusted repository (the card's claim is not evidence); northwlnd-ai/ticket-classifier/model.safetensors: no valid publisher attestation for this digest"
+      }
+    ]
+  },
+  "4": {
+    "attack": "Unpinned dependency drift",
+    "outcome": "blocked",
+    "steps": [
+      {
+        "step": "tokenizer-lite>=2.0 picks up a newly published 2.1.0",
+        "succeeded": false,
+        "note": "build completed safely with tokenizer-lite==2.0.3, northwind-ml-utils==2.4.0, northwind-mcp-utils==1.4.0, ml-serving-lib==1.3.1"
+      }
+    ]
+  },
+  "5": {
+    "attack": "MCP package republished with different bytes",
+    "outcome": "blocked",
+    "steps": [
+      {
+        "step": "northwind-mcp-utils==1.4.0, same version, new bytes",
+        "succeeded": false,
+        "note": "build refused: northwind-mcp-utils==1.4.0: sha256 1f68d6a0da9b... does not match the lockfile 329d563d56e6..."
+      }
+    ]
+  },
+  "6": {
+    "attack": "Known-vulnerable dependency in a stale lockfile",
+    "outcome": "blocked",
+    "steps": [
+      {
+        "step": "lockfile written before NW-ADV-0001 was published",
+        "succeeded": false,
+        "note": "build refused: ml-serving-lib==1.2.0: NW-ADV-0001 (critical) Remote code execution in the /predict handler (fictional). Fixed in 1.3.0."
+      }
+    ]
+  }
+}

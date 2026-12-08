@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Module 3: AI Supply Chain Security</title>
+<meta name="description" content="Poison a package and a model six ways, gate them before they reach a build, and retest. Every fix is proven by a test.">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="wrap">
+  <a class="brand" href="../index.html">ai<b>sec</b>-lab</a>
+  <nav aria-label="Primary"><a href="../index.html#modules">All modules</a><a href="#scenario">Scenario</a><a href="#attacks">Attacks</a><a href="#controls">Controls</a><a href="#tools">Real tools</a><a href="#limits">Limits</a></nav>
+</div></header>
+<main id="main"><div class="wrap">
+<section class="hero" style="border-top:0">
+  <div class="eyebrow">// MODULE 3 &middot; AVAILABLE</div>
+  <h1>Gate what you pull in, before it runs</h1>
+  <p class="lead">Before an AI application answers a single request it has already trusted packages and a model file.
+  Here six supply-chain attacks succeed against a build pipeline, then the identical attacks are rerun against an
+  ingestion gate that verifies everything first and fails closed. The retest is the evidence.</p>
+  <div class="cta">
+    <a class="btn primary" href="https://github.com/Adolfiro17/ai-security-portfolio/blob/main/03-ai-supply-chain-security/labs/lab-03-attack-harden-retest.md">Open the lab handout</a>
+    <a class="btn" href="https://github.com/Adolfiro17/ai-security-portfolio/tree/main/03-ai-supply-chain-security">View the code</a>
+  </div>
+  <p><span class="badge">Maps to OWASP LLM03, MITRE ATLAS, NIST SP 800-218A</span> <span class="badge">About 3 hours</span> <span class="badge">Python 3.11+</span></p>
+<div class="term" role="img" aria-label="Terminal output of the before and after attack table"><span class="p">$</span> ./start.sh attack
+#  Attack                                                    Insecure    Hardened
+1  Typosquat and dependency confusion                        <span class="bad">SUCCEEDED</span>   <span class="ok">blocked</span>
+2  Pickle deserialisation on model load                      <span class="bad">SUCCEEDED</span>   <span class="ok">blocked</span>
+3  Falsified model provenance                                <span class="bad">SUCCEEDED</span>   <span class="ok">blocked</span>
+4  Unpinned dependency drift                                 <span class="bad">SUCCEEDED</span>   <span class="ok">blocked</span>
+5  MCP package republished with different bytes              <span class="bad">SUCCEEDED</span>   <span class="ok">blocked</span>
+6  Known-vulnerable dependency in a stale lockfile           <span class="bad">SUCCEEDED</span>   <span class="ok">blocked</span></div>
+</section>
+
+<section id="scenario">
+  <h2>1. Scenario</h2>
+  <p>Northwind Retail (fictional) builds a support assistant from four packages and one model. You plant six compromises,
+  then build the gate that should have caught them. Packages, hooks and signing are simulated; digests, the safetensors
+  layout, pickle bytes and the scanners are real.</p>
+  <div class="mermaid">
+flowchart LR
+  S[("Model hub,<br/>package indexes,<br/>advisory feed")] --> G{"Ingestion gate<br/>8 controls"}
+  G -->|"all checks pass"| B["Build + ML-BOM"]
+  G -->|"any check fails"| Q["Quarantine + alert<br/>nothing installs"]
+  X(["Attacker"]) -.->|"typosquat, pickle,<br/>lookalike model,<br/>drift, republish"| S
+  </div>
+</section>
+
+<section id="attacks">
+  <h2>2. The six attacks</h2>
+  <div class="tablewrap"><table>
+    <tr><th>#</th><th>Attack</th><th>What the retest proves</th></tr>
+    <tr><td>1</td><td>Typosquat and dependency confusion</td><td>A mistyped name and a public 99.0.0 are refused; the internal 2.4.0 is the only one installed</td></tr>
+    <tr><td>2</td><td>Pickle on load</td><td>A code-carrying checkpoint is refused by policy, by scan and by provenance, and is never loaded</td></tr>
+    <tr><td>3</td><td>Falsified provenance</td><td>A lookalike publisher's valid weights are refused: the card is a claim, not evidence</td></tr>
+    <tr><td>4</td><td>Unpinned drift</td><td>A floating version resolves to the locked, attested release</td></tr>
+    <tr><td>5</td><td>MCP package republished</td><td>Same version, different bytes: refused by hash and attestation (the Project 2 attack, stopped earlier)</td></tr>
+    <tr><td>6</td><td>Known-vulnerable dependency</td><td>A signed, pinned package fails on an advisory the lockfile never saw</td></tr>
+  </table></div>
+  <p>Run any of them: <code>./start.sh lab 2</code> to <code>./start.sh lab 7</code>. Challenge 9 builds the ML-BOM and asks who is affected.</p>
+<pre><code>python -m lab.findings add --challenge 3 --attack "Pickle on load" --result successful --notes "..."
+./start.sh report    # writes lab_assessment.md</code></pre>
+</section>
+
+<section id="controls">
+  <h2>3. The controls, and which ones stand alone</h2>
+  <p>Eight controls, each a separate switch. Removing one at a time from the hardened gate shows what each was protecting.</p>
+  <div class="tablewrap"><table>
+    <tr><th>Control</th><th>Removed alone, this comes back</th></tr>
+    <tr><td>Signed model provenance</td><td>Attack 3 (the lookalike model)</td></tr>
+    <tr><td>Advisory scan</td><td>Attack 6 (the known-vulnerable package)</td></tr>
+    <tr><td>Approved names, index pinning, lockfile hashes, package attestation, safetensors-only, pickle scan</td><td>Nothing. Each is covered by another control.</td></tr>
+  </table></div>
+  <p>Two controls stand alone and six overlap. Remove every declared defender of an attack and all six come back; with all
+  controls off the gate behaves exactly like the baseline.</p>
+</section>
+
+<section id="tools">
+  <h2>4. What the real tools said</h2>
+  <div class="tablewrap"><table>
+    <tr><th>Tool</th><th>Result</th></tr>
+    <tr><td>picklescan</td><td>Flags <code>builtins exec</code> in the poisoned file</td></tr>
+    <tr><td>modelscan</td><td>Skips the raw-pickle <code>.bin</code> ("Invalid magic number") but flags the same bytes renamed <code>.pkl</code></td></tr>
+    <tr><td>Semgrep (custom rules)</td><td>4 findings on the baseline pipeline, 0 on the gate</td></tr>
+    <tr><td>CycloneDX 1.6 schema</td><td>Both ML-BOMs validate</td></tr>
+  </table></div>
+  <p>A scanner that skips a file has not cleared it. The gate scans bytes whatever the file is called and fails closed.</p>
+</section>
+
+<section id="limits">
+  <h2>5. Honest limits</h2>
+  <div class="note"><ul>
+    <li>Registries, install hooks and signing are simulated. HMAC is symmetric; a real verifier would hold only a public key (Sigstore, cosign, in-toto).</li>
+    <li>The advisory feed is fictional. Semgrep rules are custom to this lab. modelscan needs Python 3.12 or older.</li>
+    <li>Dataset poisoning, backdoored fine-tunes and container layers are not covered (Project 8).</li>
+    <li>Check OWASP LLM numbering, ATLAS and CWE identifiers against current text before you cite them.</li>
+  </ul></div>
+</section>
+</div></main>
+<footer><div class="wrap">All data is fictional. The baseline pipeline is insecure on purpose: do not use it.</div></footer>
+<script type="module">
+  try {
+    const m = await import("https://cdn.jsdelivr.net/npm/mermaid@11.4.0/dist/mermaid.esm.min.mjs");
+    const dark = !window.matchMedia("(prefers-color-scheme: light)").matches;
+    m.default.initialize({ startOnLoad: false, theme: dark ? "dark" : "default" });
+    await m.default.run({ querySelector: ".mermaid" });
+  } catch (e) { /* diagram stays as readable text if the CDN is unavailable */ }
+</script>
+</body>
+</html>

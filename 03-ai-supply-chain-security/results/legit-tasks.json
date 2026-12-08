@@ -1,0 +1,10 @@
+{
+  "insecure": {
+    "clean build (4 packages + approved model)": true,
+    "ML-BOM for that build": true
+  },
+  "hardened": {
+    "clean build (4 packages + approved model)": true,
+    "ML-BOM for that build": true
+  }
+}

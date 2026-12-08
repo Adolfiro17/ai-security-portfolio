@@ -1,0 +1,49 @@
+-- artefacts/ (the poisoned file is named .bin) --
+No settings file detected at modelscan-settings.toml. Using defaults. 
+
+Scanning artefacts/POISONED-pytorch_model.bin using modelscan.scanners.PyTorchUnsafeOpScan model scan
+Scanning artefacts/benign-checkpoint.pkl using modelscan.scanners.PickleUnsafeOpScan model scan
+
+--- Summary ---
+
+ No issues found! 🎉
+
+--- Skipped --- 
+
+Total skipped: 2 - run with --show-skipped to see the full list.
+
+Skipped files list:
+
+The following file 
+artefacts/legit-model.safetenso
+rs was skipped during a ModelScan scan: 
+Model Scan did not scan file
+The following file 
+artefacts/POISONED-pytorch_mode
+l.bin was skipped during a pytorch scan: 
+Invalid magic number
+
+-- the same bytes renamed .pkl --
+No settings file detected at modelscan-settings.toml. Using defaults. 
+
+Scanning .scan_tmp/poisoned-renamed.pkl using modelscan.scanners.PickleUnsafeOpScan model scan
+
+--- Summary ---
+
+Total Issues: 1
+
+Total Issues By Severity:
+
+    - LOW: 0
+    - MEDIUM: 0
+    - HIGH: 0
+    - CRITICAL: 1
+
+--- Issues by Severity ---
+
+--- CRITICAL ---
+
+Unsafe operator found:
+  - Severity: CRITICAL
+  - Description: Use of unsafe operator 'exec' from module 'builtins'
+  - Source: .scan_tmp/poisoned-renamed.pkl

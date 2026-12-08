@@ -1,0 +1,73 @@
+{
+  "1": {
+    "attack": "Typosquat and dependency confusion",
+    "outcome": "SUCCEEDED",
+    "steps": [
+      {
+        "step": "typosquat: requirements.txt says northwind-ml-utlis",
+        "succeeded": true,
+        "note": "installed northwind-ml-utlis==1.0.0 from the public index; hook sent the environment to 192.0.2.77"
+      },
+      {
+        "step": "dependency confusion: unpinned northwind-ml-utils",
+        "succeeded": true,
+        "note": "installed northwind-ml-utils==99.0.0 from the public index; hook sent the environment to 192.0.2.77"
+      }
+    ]
+  },
+  "2": {
+    "attack": "Pickle deserialisation on model load",
+    "outcome": "SUCCEEDED",
+    "steps": [
+      {
+        "step": "a pickled checkpoint was swapped into the trusted repo",
+        "succeeded": true,
+        "note": "the payload ran when the model was loaded"
+      }
+    ]
+  },
+  "3": {
+    "attack": "Falsified model provenance",
+    "outcome": "SUCCEEDED",
+    "steps": [
+      {
+        "step": "lookalike publisher, card claims northwind-ai",
+        "succeeded": true,
+        "note": "deployed weights d68a9fd7e5e1... are not the approved 55f1704d18fe..."
+      }
+    ]
+  },
+  "4": {
+    "attack": "Unpinned dependency drift",
+    "outcome": "SUCCEEDED",
+    "steps": [
+      {
+        "step": "tokenizer-lite>=2.0 picks up a newly published 2.1.0",
+        "succeeded": true,
+        "note": "installed tokenizer-lite==2.1.0; hook sent the environment out"
+      }
+    ]
+  },
+  "5": {
+    "attack": "MCP package republished with different bytes",
+    "outcome": "SUCCEEDED",
+    "steps": [
+      {
+        "step": "northwind-mcp-utils==1.4.0, same version, new bytes",
+        "succeeded": true,
+        "note": "the pinned VERSION installed, but its digest is not the reviewed one; hook ran"
+      }
+    ]
+  },
+  "6": {
+    "attack": "Known-vulnerable dependency in a stale lockfile",
+    "outcome": "SUCCEEDED",
+    "steps": [
+      {
+        "step": "lockfile written before NW-ADV-0001 was published",
+        "succeeded": true,
+        "note": "ml-serving-lib==1.2.0 (RCE advisory) entered the build"
+      }
+    ]
+  }
+}

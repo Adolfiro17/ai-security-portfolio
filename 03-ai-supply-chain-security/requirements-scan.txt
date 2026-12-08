@@ -1,0 +1,5 @@
+# Real scanners (optional; the lab runs without them)
+picklescan
+semgrep
+cyclonedx-python-lib[validation]
+# modelscan needs Python 3.12 or older: pip install modelscan in a 3.12 venv and set MODELSCAN=/path/to/modelscan

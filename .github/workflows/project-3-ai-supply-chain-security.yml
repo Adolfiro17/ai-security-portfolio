@@ -1,0 +1,63 @@
+name: Project 3 - AI Supply Chain Security
+
+on:
+  push:
+    paths:
+      - "03-ai-supply-chain-security/**"
+      - ".github/workflows/project-3-ai-supply-chain-security.yml"
+  pull_request:
+    paths:
+      - "03-ai-supply-chain-security/**"
+
+permissions:
+  contents: read
+
+jobs:
+  attack-and-test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: 03-ai-supply-chain-security
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Every attack must succeed on the baseline and fail on the hardened server
+        run: python -m attacks.run_all
+      - name: Guided challenges run end to end
+        run: python -m lab.challenges all
+      - name: Regression tests (includes results/ staying in sync with the code)
+        run: python -m pytest -v
+
+  semgrep:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: 03-ai-supply-chain-security
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install the real scanners
+        run: pip install -r requirements-scan.txt
+      - name: Baseline must be flagged (4 findings), the hardened gate must be clean (0)
+        run: |
+          python -m lab.make_artefacts
+          semgrep --config scan/semgrep/northwind-supply.yml --metrics=off --json --quiet -o /tmp/ins.json supply/insecure_pipeline.py
+          semgrep --config scan/semgrep/northwind-supply.yml --metrics=off --json --quiet -o /tmp/har.json supply/gate.py
+          python - <<"PY"
+          import json
+          ins = len(json.load(open("/tmp/ins.json"))["results"])
+          har = len(json.load(open("/tmp/har.json"))["results"])
+          print("baseline findings:", ins, "| hardened findings:", har)
+          assert ins == 4, ins
+          assert har == 0, har
+          PY
+      - name: picklescan must flag the poisoned checkpoint
+        run: picklescan --path artefacts | tee /tmp/ps.txt; grep -q "dangerous import 'builtins exec' FOUND" /tmp/ps.txt
+      - name: ML-BOMs must validate against the CycloneDX 1.6 schema
+        run: python -m scan.validate_bom

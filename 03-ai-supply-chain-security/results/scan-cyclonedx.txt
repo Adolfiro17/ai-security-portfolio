@@ -1,0 +1,2 @@
+mlbom-hardened.cdx.json: VALID against CycloneDX 1.6
+mlbom-insecure.cdx.json: VALID against CycloneDX 1.6
