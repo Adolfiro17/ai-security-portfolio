@@ -43,7 +43,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install Semgrep
-        run: pip install -r requirements-scan.txt
+        run: pip install "semgrep>=1.80" "setuptools<81"
       - name: Baseline must be flagged (6 findings) and hardened must show only the accepted hook (1)
         run: |
           semgrep --config scan/semgrep/northwind-mcp.yml --metrics=off --json --quiet -o /tmp/ins.json server/insecure_server.py
