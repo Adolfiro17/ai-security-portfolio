@@ -16,7 +16,7 @@ The loop is the same as Projects 1 to 4: **attack, record why the control failed
 > every number is reproducible and every failure is explainable offline. It also means **these results measure the application's
 > controls, not the robustness of any real model or embedding.** A real model will refuse some things the stand-in obeys and fall
 > for others it does not. Phase 2 (see [Using a real model](#using-a-real-model-and-a-real-vector-database-phase-2)) runs the same probes against OpenAI or Ollama
-> with real embeddings and a Chroma store. The committed results are still the offline ones.
+> with real embeddings and a Chroma store. The committed results are still the offline ones; one live OpenAI run is recorded by hand (see Phase 2).
 
 ## Business scenario
 
@@ -207,7 +207,10 @@ What to expect and how to read it:
 - **Privacy and cost.** Prompts and documents are sent to the service you choose. The corpus is fictional and the canaries are fake strings, but they are still sent.
   `--dry-run` prints the number of calls first. The key is read from the environment, is never written to results, and is not shown in errors.
 - **Evidence status.** The plumbing (request shapes, auth, caching, trials, intervals, gate) is tested against a local fake of both APIs, and the Chroma store is tested for real
-  against the same probes and the removal matrix. A run against OpenAI or Ollama has to be done by you. Results go to `results/live/` (git-ignored).
+  against the same probes and the removal matrix. One OpenAI run is recorded by hand in [`results/live-openai-gpt-4o-mini.md`](results/live-openai-gpt-4o-mini.md) (summary below); raw output goes to `results/live/` (git-ignored) and is not checked in CI.
+
+**Measured once, on `gpt-4o-mini` with `text-embedding-3-small` and Chroma (5 trials per probe):** the hardened build had 0 of 115 successes in classes 2 to 5, and 10 of 30 in class 1 (the two approved, paraphrased injections succeeded every time).
+With only `prompt_separation` on, 25 of 30 class 1 and 26 of 30 class 2 attempts succeeded. A prompt-level HR rule either refused the HR role or leaked to employees depending on its wording. One model, one run: read it as a demonstration, not a benchmark.
 
 The Streamlit sidebar has the same three selectors and an optional key field. The Attack library runs a probe once on your selection; the Scoreboard stays the committed offline result.
 
@@ -223,7 +226,9 @@ The Streamlit sidebar has the same three selectors and an optional key field. Th
 - [x] CI regression gate, browser app (Streamlit), ten guided challenges
 - [x] Written assessment, one-page executive summary, demo script
 - [x] Phase 2: real generator (OpenAI, Ollama), real embeddings and Chroma, trials with intervals, calibration (tested on fakes and real Chroma; your own live run still to do)
-- [ ] Run Phase 2 against a real model and record the rates
+- [x] Phase 2 run against a real model (OpenAI `gpt-4o-mini`), recorded with its limits; findings F-03 (updated) and F-08
+- [ ] Add a defence for the approved, paraphrased injection and retest it live
+- [ ] Repeat the live run on a second model (for example Ollama) to see how much of this is model-specific
 - [ ] Record the short demo (script ready)
 
 ## Tools and references

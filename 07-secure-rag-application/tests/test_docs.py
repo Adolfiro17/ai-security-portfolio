@@ -71,3 +71,12 @@ def test_ci_gate_loop_covers_exactly_the_load_bearing_controls():
     from lab import mutations
     loop = re.search(r"for c in ([a-z_ ]+); do", WORKFLOW.read_text()).group(1).split()
     assert set(loop) == {c for c, back in mutations.matrix().items() if back}
+
+
+def test_the_live_summary_is_labelled_hand_recorded_and_the_assessment_agrees_with_it():
+    live = (R / "live-openai-gpt-4o-mini.md").read_text()
+    assert "Recorded by hand" in live and "not checked in CI" in live
+    a = (ROOT / "assessment" / "assessment.md").read_text()
+    for figure in ("25/30", "26/30", "10/30", "5 of 5"):
+        assert figure in live
+    assert "10/30" in a and "26/30" in a and "hand-recorded" in a and "F-08" in a

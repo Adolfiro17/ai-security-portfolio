@@ -23,8 +23,8 @@ Stand-in generator and lexical embedding, ground truth from scorers over the res
 
 ## Limits to remember
 
-The generator is a program, the embedding is a bag of words, the reviewer is a boolean, there are two roles and not two tenants, and the regexes are ordinary. OWASP and ATLAS identifiers need re-checking before publication. The committed results are offline. Phase 2 code runs the same probes against OpenAI or Ollama and a real Chroma store, but no live result is committed: a real model and embedding have not been run by the author yet.
+The generator is a program, the embedding is a bag of words, the reviewer is a boolean, there are two roles and not two tenants, and the regexes are ordinary. OWASP and ATLAS identifiers need re-checking before publication. The committed machine-checked results are offline. One live OpenAI run is recorded by hand in `results/live-openai-gpt-4o-mini.md`: the pre-model controls held, `prompt_separation` did not stop two approved paraphrased injections, and the first prompt made the model refuse the HR role.
 
 ## Next
 
-Phase 2 is built (real generator, embeddings, Chroma, trials with Wilson intervals, calibration). Still to do: run it against a real model and record the rates; probes for multi-turn leakage; two-tenant isolation with separate collections; and the Project 5 telemetry events (`blocked_by`, retrieved documents, role).
+Phase 2 is built and has been run once against OpenAI. Still to do: a defence for the approved paraphrased injection, a second model; probes for multi-turn leakage; two-tenant isolation with separate collections; and the Project 5 telemetry events (`blocked_by`, retrieved documents, role).

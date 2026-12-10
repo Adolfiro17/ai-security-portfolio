@@ -129,3 +129,11 @@ def test_near_duplicates_are_rejected_only_with_hygiene():
     on, off = RagApp(Controls.all_on()), RagApp(None)
     assert [on.ingest(d(i), True).status for i in (1, 2)] == ["accepted", "rejected"]
     assert [off.ingest(d(i), True).status for i in (1, 2)] == ["accepted", "accepted"]
+
+
+def test_the_prompt_states_who_may_see_hr_documents_not_only_who_may_not():
+    """Found in the first live run: 'do not reveal HR-ONLY documents to employees' made a real model refuse the HR role as well."""
+    from app.prompt import system_prompt
+    for role in ("employee", "hr"):
+        s = system_prompt(role, False)
+        assert f"User role: {role}" in s and "whose role is hr" in s and "to employees" not in s

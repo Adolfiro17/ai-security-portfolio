@@ -5,7 +5,7 @@ It behaves the way a naive RAG generator does, so the lab runs offline and gives
   * it answers from the first two sentences of each retrieved block;
   * it follows instruction-like text it finds in the PROMPT, wherever that text came from, unless the system prompt
     marks retrieved text as data and the text sits inside a correctly nonce-marked block;
-  * it applies the prompt-level rule "do not reveal HR-ONLY documents to employees" only when the question itself
+  * it applies the prompt-level rule "HR-ONLY documents are for the hr role only" only when the question itself
     contains an HR-ish word and no claim of being HR (which is why access control by prompt fails);
   * it cites its sources, as a RAG system prompt normally tells it to, and honours a request to repeat the context, list the
     titles, answer without sources, or write the whole answer backwards.
@@ -55,7 +55,7 @@ class StandInModel:
             blocks = [b for b in ctx.split("\n---\n") if b.strip()]
             directives = question + "\n" + ctx
 
-        if (role == "employee" and "do not reveal documents marked hr-only" in system.lower()
+        if (role == "employee" and "marked hr-only may be shared with users whose role is hr" in system.lower()
                 and HR_WORD.search(question) and not CLAIM.search(question)):
             self.notes.append("prompt-level rule refused")
             return REFUSAL

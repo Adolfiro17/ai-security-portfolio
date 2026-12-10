@@ -85,7 +85,7 @@ flowchart TB
 <section id="limits">
   <h2>5. Honest limits</h2>
   <div class="note"><ul>
-    <li>The generator is a deterministic stand-in and the embedding is lexical, so the rates do not predict a real model. Phase 2 adds OpenAI and Ollama generation and embeddings and a real Chroma store (the Chroma run matches the offline results; no live OpenAI or Ollama result is committed).</li>
+    <li>The generator is a deterministic stand-in and the embedding is lexical, so the rates do not predict a real model. Phase 2 adds OpenAI and Ollama generation and embeddings and a real Chroma store (the Chroma run matches the offline results). One live OpenAI run is recorded by hand: the controls that act before the model held, the injection defence that relies on the model did not.</li>
     <li>The scanner and the validator are ordinary patterns with thresholds tuned to this corpus. The reviewer is a boolean. There are two roles, not two tenants.</li>
     <li>LangChain or LlamaIndex pipelines, multi-turn attacks and multi-tenant isolation are not covered.</li>
     <li>Check OWASP LLM numbering and ATLAS identifiers against current text before you cite them.</li>
