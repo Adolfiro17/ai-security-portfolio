@@ -100,9 +100,9 @@ flowchart LR
 <section id="limits">
   <h2>5. Honest limits</h2>
   <div class="note"><ul>
-    <li>The default model is a deterministic stand-in, so its rates do not predict a real LLM. OpenAI and Ollama backends exist (<code>./start.sh live</code>), tested offline against a fake API; no live result is committed.</li>
+    <li>The default model is a deterministic stand-in, so its rates do not predict a real LLM. OpenAI and Ollama backends exist (<code>./start.sh live</code>); one owner-run result (gpt-4o-mini, 5 trials) is recorded in the README, and it shows the stand-in overstating single-turn risk.</li>
     <li>The filters are ordinary regexes; PyRIT's rot13 failures on the baseline reflect this stand-in, not safety.</li>
-    <li>Multi-turn attacks, indirect injection and multimodal inputs are not covered. Promptfoo was not run.</li>
+    <li>Indirect injection through documents (that is Module 7), longer multi-turn escalations and multimodal inputs are not covered. Promptfoo was not run.</li>
     <li>Check OWASP LLM numbering and ATLAS identifiers against current text before you cite them.</li>
   </ul></div>
 </section>

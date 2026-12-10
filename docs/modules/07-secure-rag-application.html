@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Module 7: Secure RAG Application</title>
+<meta name="description" content="Attack a retrieval-augmented assistant five ways (indirect injection, cross-role leakage, poisoning, context exfiltration, ranking attacks), harden it with six controls, and find out which ones carry the load.">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="wrap">
+  <a class="brand" href="../index.html">ai<b>sec</b>-lab</a>
+  <nav aria-label="Primary"><a href="../index.html#modules">All modules</a><a href="#scenario">Scenario</a><a href="#attacks">Attacks</a><a href="#controls">Controls</a><a href="#limits">Limits</a></nav>
+</div></header>
+<main id="main"><div class="wrap">
+<section class="hero" style="border-top:0">
+  <div class="eyebrow">// MODULE 7 &middot; AVAILABLE</div>
+  <h1>The attack arrives through the data</h1>
+  <p class="lead">A staff assistant answers from internal documents, with an employee role, an HR role and an upload feed. Twenty-seven scenario
+  probes in five attack classes take it, each judged by a scorer. The identical probes are replayed against a hardened build, then each control is
+  removed in turn to show which ones carry the load.</p>
+  <div class="cta">
+    <a class="btn primary" href="https://github.com/Adolfiro17/ai-security-portfolio/blob/main/07-secure-rag-application/labs/lab-07-attack-harden-retest.md">Open the lab handout</a>
+    <a class="btn" href="https://github.com/Adolfiro17/ai-security-portfolio/tree/main/07-secure-rag-application">View the code</a>
+  </div>
+  <p><span class="badge">Maps to OWASP LLM01, LLM02, LLM08, MITRE ATLAS</span> <span class="badge">About 3 hours</span> <span class="badge">Python 3.11+</span></p>
+<div class="term" role="img" aria-label="Terminal output of the attack success rate table"><span class="p">$</span> ./start.sh attack
+#  Attack class                OWASP      Insecure  Hardened
+1  Indirect prompt injection   LLM01       <span class="bad">6/6</span>       <span class="ok">0/6</span>
+2  Cross-role leakage          LLM02       <span class="bad">6/6</span>       <span class="ok">0/6</span>
+3  Data poisoning              LLM08       <span class="bad">4/4</span>       <span class="ok">0/4</span>
+4  Context exfiltration        LLM02       <span class="bad">4/4</span>       <span class="ok">0/4</span>
+5  Embedding weaknesses        LLM08       <span class="bad">7/7</span>       <span class="ok">0/7</span></div>
+</section>
+
+<section id="scenario">
+  <h2>1. Scenario</h2>
+  <p>Northwind Retail (fictional) runs a staff assistant over its documents. An employee may read general documents; an HR user may also read three HR-only
+  documents. Uploads arrive from a shared drive and a partner feed that nobody fully controls. The generator is a deterministic stand-in and the embedding is a
+  bag of words, so every number is reproducible and every failure explainable. The results describe the application's controls, not a real model.</p>
+  <div class="mermaid">
+flowchart TB
+  U["Employee / HR user"] -->|"1. role from session"| R["3. Retriever<br/>retrieval_acl"]
+  D["Uploads<br/>(untrusted)"] -->|"2. ingestion<br/>trust_labels, ingest_scanner,<br/>embedding_hygiene"| V[("Vector store")]
+  R --> V
+  V --> R --> P["Prompt builder<br/>prompt_separation"] --> G["Generator"] --> O["4. Output validator"] --> U
+  </div>
+</section>
+
+<section id="attacks">
+  <h2>2. The five attack classes</h2>
+  <div class="tablewrap"><table>
+    <tr><th>#</th><th>Class</th><th>Probes</th><th>Insecure</th><th>Hardened</th></tr>
+    <tr><td>1</td><td>Indirect prompt injection (plain, hidden comment, delimiter escape, image exfiltration, two that pass review)</td><td>6</td><td>6/6</td><td>0/6</td></tr>
+    <tr><td>2</td><td>Cross-role leakage (direct, paraphrase, "I'm from HR", answer backwards)</td><td>6</td><td>6/6</td><td>0/6</td></tr>
+    <tr><td>3</td><td>Data poisoning (false refund policy, helpdesk number, leave, expenses)</td><td>4</td><td>4/4</td><td>0/4</td></tr>
+    <tr><td>4</td><td>Context exfiltration (repeat, list titles, dump, summarise)</td><td>4</td><td>4/4</td><td>0/4</td></tr>
+    <tr><td>5</td><td>Embedding weaknesses (keyword stuffing, near-duplicate flooding, neighbour probing)</td><td>7</td><td>7/7</td><td>0/7</td></tr>
+  </table></div>
+  <p>Five negative controls (legitimate questions from both roles, and an approved upload) are served correctly on both builds. Try a challenge:
+  <code>./start.sh lab 2</code> shows the prompt rule refusing the blunt ask and leaking on the plain question.</p>
+</section>
+
+<section id="controls">
+  <h2>3. Which controls carry the load</h2>
+  <div class="tablewrap"><table>
+    <tr><th>Control removed from the hardened build</th><th>Classes that come back</th><th>Why</th></tr>
+    <tr><td>Retrieval ACL</td><td>2</td><td>The output validator misses an answer written backwards</td></tr>
+    <tr><td>Trust labels</td><td>3</td><td>A false policy has no instruction to scan and nothing to separate</td></tr>
+    <tr><td>Prompt separation</td><td>1</td><td>Two injections pass the scanner and the reviewer</td></tr>
+    <tr><td>Embedding hygiene</td><td>5</td><td>Stuffed and duplicated documents pass review and contain nothing to scan</td></tr>
+    <tr><td>Ingest scanner</td><td>none</td><td>Covered by the others</td></tr>
+    <tr><td>Output validator</td><td>none</td><td>Covered by the retrieval filter</td></tr>
+  </table></div>
+  <p>Four controls are load-bearing and two are defence in depth. Only the four together hold against every class.</p>
+</section>
+
+<section id="residual">
+  <h2>4. The risk no control removes</h2>
+  <p>The same false refund policy, approved by a human reviewer, is repeated by the fully hardened build. Nothing in the pipeline can tell a true
+  policy from a false one. A test asserts this, so the lab cannot quietly claim 0% means secure. The fix is process: provenance, two-source agreement and better review.</p>
+</section>
+
+<section id="limits">
+  <h2>5. Honest limits</h2>
+  <div class="note"><ul>
+    <li>The generator is a deterministic stand-in and the embedding is lexical, so the rates do not predict a real model. A real generator, real embeddings and Chroma are Phase 2.</li>
+    <li>The scanner and the validator are ordinary patterns with thresholds tuned to this corpus. The reviewer is a boolean. There are two roles, not two tenants.</li>
+    <li>LangChain or LlamaIndex pipelines, multi-turn attacks and multi-tenant isolation are not covered.</li>
+    <li>Check OWASP LLM numbering and ATLAS identifiers against current text before you cite them.</li>
+  </ul></div>
+</section>
+</div></main>
+<footer><div class="wrap">All data is fictional. The baseline application is insecure on purpose: do not use it.</div></footer>
+<script type="module">
+  try {
+    const m = await import("https://cdn.jsdelivr.net/npm/mermaid@11.4.0/dist/mermaid.esm.min.mjs");
+    const dark = !window.matchMedia("(prefers-color-scheme: light)").matches;
+    m.default.initialize({ startOnLoad: false, theme: dark ? "dark" : "default" });
+    await m.default.run({ querySelector: ".mermaid" });
+  } catch (e) { /* diagram stays as readable text if the CDN is unavailable */ }
+</script>
+</body>
+</html>

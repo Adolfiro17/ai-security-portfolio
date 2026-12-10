@@ -22,7 +22,7 @@ minimum viable set; everything else adds depth.
 | 4 | [Automated AI Red-Teaming Lab](04-ai-red-teaming-lab/README.md)               | Attack a chatbot with Garak + PyRIT, automate in CI                  | LLM01, LLM02, LLM07                            | Built (lab) |
 | 5 | [AI Security Monitoring & Detection Lab](05-ai-security-monitoring/README.md) | Detect misuse across Projects 1, 2, 4 and 7                          | LLM01, LLM02, LLM06                            | Planned |
 | 6 | [AI Security & Governance Assurance System](06-ai-governance-assurance/README.md) | Connect findings to risk, controls and evidence                 | All (via mapping)                              | Planned |
-| 7 | [Secure RAG Application](07-secure-rag-application/README.md)                 | Threat-model and attack a retrieval pipeline                         | LLM01, LLM02, LLM08                            | Planned |
+| 7 | [Secure RAG Application](07-secure-rag-application/README.md)                 | Threat-model and attack a retrieval pipeline                         | LLM01, LLM02, LLM08                            | Built (lab) |
 | 8 | [Model & Dataset Integrity](08-model-dataset-integrity/README.md)             | Poison and detect backdoors in a fine-tuned model                    | LLM04, MITRE ATLAS (Poison Training Data)      | Planned |
 
 
@@ -33,15 +33,15 @@ attack, harden and retest, with tests that fail if the fix is weakened. Everythi
 **one command**, **no API key** and **no cloud account**.
 
 ```bash
-cd 01-secure-ai-agent        # or 02-..., 03-..., 04-ai-red-teaming-lab
+cd 01-secure-ai-agent        # or 02-..., 03-..., 04-..., 07-secure-rag-application
 ./start.sh                   # Windows: .\start.ps1
 ```
 
 - **Course site:** `docs/` (GitHub Pages). Serve it locally with `./start.sh site`.
-- **Lab handouts:** [Project 1](01-secure-ai-agent/labs/lab-01-attack-and-defend.md) · [Project 2](02-secure-mcp-application/labs/lab-02-attack-harden-retest.md) · [Project 3](03-ai-supply-chain-security/labs/lab-03-attack-harden-retest.md) · [Project 4](04-ai-red-teaming-lab/labs/lab-04-attack-harden-retest.md)
+- **Lab handouts:** [Project 1](01-secure-ai-agent/labs/lab-01-attack-and-defend.md) · [Project 2](02-secure-mcp-application/labs/lab-02-attack-harden-retest.md) · [Project 3](03-ai-supply-chain-security/labs/lab-03-attack-harden-retest.md) · [Project 4](04-ai-red-teaming-lab/labs/lab-04-attack-harden-retest.md) · [Project 7](07-secure-rag-application/labs/lab-07-attack-harden-retest.md)
 - **Interview guide:** [ai-security-interview-guide/](ai-security-interview-guide/README.md)
 
-Projects 1 to 4 are complete labs today (`cd 04-ai-red-teaming-lab && ./start.sh` for Project 4). Projects 5 to 8
+Projects 1 to 4 and 7 are complete labs today (`cd 07-secure-rag-application && ./start.sh` for Project 7). Projects 5, 6 and 8
 are planned; once they exist they will be merged into a single launcher.
 
 ## Why this order

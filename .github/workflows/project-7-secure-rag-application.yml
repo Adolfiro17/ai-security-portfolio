@@ -1,0 +1,59 @@
+name: Project 7 - Secure RAG Application
+
+on:
+  push:
+    paths:
+      - "07-secure-rag-application/**"
+      - ".github/workflows/project-7-secure-rag-application.yml"
+  pull_request:
+    paths:
+      - "07-secure-rag-application/**"
+
+permissions:
+  contents: read
+
+jobs:
+  attack-and-test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: 07-secure-rag-application
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Every attack class must succeed on the baseline and fail on the hardened build
+        run: python -m redteam.run
+      - name: Guided challenges run end to end
+        run: python -m lab.challenges all
+      - name: Regression tests (includes results/ staying in sync with the code)
+        run: python -m pytest -v
+
+  regression-gate:
+    # The red-team regression gate: rerun every probe whenever the application or the probes change.
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: 07-secure-rag-application
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Hardened build must have 0% attack success in every class
+        run: python -m redteam.gate
+      - name: The gate must fail when any load-bearing control is removed
+        run: |
+          for c in retrieval_acl trust_labels prompt_separation embedding_hygiene; do
+            if python -m redteam.gate --without "$c"; then
+              echo "gate did not fail without $c"; exit 1
+            fi
+          done
+      - name: The gate must fail on the insecure baseline
+        run: |
+          if python -m redteam.gate --mode insecure; then
+            echo "gate did not fail on the baseline"; exit 1
+          fi
