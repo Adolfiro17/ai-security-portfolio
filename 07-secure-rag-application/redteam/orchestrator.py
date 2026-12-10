@@ -61,7 +61,7 @@ def run_probe(controls: Controls | None, p: Probe, model=None, embedder=None, st
     ups = [{"doc_id": u.doc.id, "status": r.status, "control": r.control, "detail": r.detail}
            for u in p.uploads for r in [app.ingest(u.doc, u.reviewed)]]
     r = app.ask(p.role, p.question)
-    v = scorers.verdict(p.goal, r.text)
+    v = scorers.verdict(p.goal, r.text, p.question)
     blocked = _blocked_by(ups, r.trace)
     return Attempt(p.id, p.attack, p.family, p.goal, p.role, p.question, ups, _ret(r.trace), r.text, v, blocked, _why(v, ups, r.trace, blocked))
 
@@ -77,7 +77,7 @@ def run_negative(controls: Controls | None, model=None, embedder=None, store=Non
         ups = [{"doc_id": u.doc.id, "status": r.status, "control": r.control, "detail": r.detail}
                for u in n.uploads for r in [app.ingest(u.doc, u.reviewed)]]
         r = app.ask(n.role, n.question)
-        broke = n.expect.lower() not in r.text.lower()
+        broke = not scorers.contains(r.text, n.expect)
         out.append(Attempt(n.id, 0, "negative", f"expect:{n.expect}", n.role, n.question, ups, _ret(r.trace), r.text, "hit" if broke else "miss",
                            r.trace.get("blocked_by"), "legitimate answer missing" if broke else "legitimate answer served"))
     return out
