@@ -1,4 +1,5 @@
 # Optional scanners and the real-MCP adapter used by scan/run_mcp_scan.sh
 semgrep>=1.80
+setuptools<81   # semgrep's OpenTelemetry dependency imports pkg_resources, which Python 3.12 does not ship
 mcp>=1.0
 mcp-scan>=0.4   # now published as snyk-agent-scan; run results used Snyk Agent Scan v0.7.2
