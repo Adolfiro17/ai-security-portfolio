@@ -1,7 +1,8 @@
 """Browser UI for the Secure RAG lab.   streamlit run ui/streamlit_app.py   (or ./start.sh ui)
 
 Chat as an employee or an HR user, toggle the controls, ingest your own documents, fire probes from the library and read the
-scoreboard. Everything is fictional and runs offline against the deterministic stand-in generator.
+scoreboard. Everything is fictional. By default it runs offline against the deterministic stand-in; the sidebar can switch the
+generator, embedder and vector store to OpenAI, Ollama and Chroma (Phase 2).
 """
 from __future__ import annotations
 
@@ -13,6 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import pandas as pd  # noqa: E402  (installed with streamlit)
 import streamlit as st  # noqa: E402
 
+from app.backends import EMBEDDERS, GENERATORS, STORES, LLMError, make_embedder, make_model  # noqa: E402
 from app.controls import DESCRIPTIONS, NAMES, Controls  # noqa: E402
 from app.corpus import BASE, Doc  # noqa: E402
 from app.model import MARKER  # noqa: E402
@@ -36,12 +38,28 @@ with st.sidebar:
         chosen = {n: st.checkbox(n, value=True, help=DESCRIPTIONS[n]) for n in NAMES}
     controls = None if preset.startswith("Insecure") else Controls(**chosen)
     st.caption("Changing the build starts a fresh application: uploaded documents and the chat are cleared.")
-    st.caption("Generator: offline stand-in. Results measure the controls, not a real model.")
+    st.header("Backends (Phase 2)")
+    gen = st.selectbox("Generator", GENERATORS, help="standin is offline. openai needs OPENAI_API_KEY; ollama needs a local server.")
+    emb = st.selectbox("Embedder", EMBEDDERS, help="Chroma needs a dense embedder: lexical-dense, openai or ollama.")
+    store_kind = st.selectbox("Vector store", STORES)
+    ui_key = st.text_input("OpenAI API key (optional)", type="password",
+                           help="Kept in this browser session only. Prefer the OPENAI_API_KEY environment variable.") if "openai" in (gen, emb) else ""
+    live = (gen, emb, store_kind) != ("standin", "lexical", "memory")
+    if live:
+        st.warning("Live backends: prompts and documents are sent to the chosen service. The corpus is fictional, but it is still sent.")
+    else:
+        st.caption("Offline: the deterministic stand-in generator. Results measure the controls, not a real model.")
 
-key = tuple(sorted(chosen.items()))
+key = (tuple(sorted(chosen.items())), gen, emb, store_kind)
 if st.session_state.get("cfg") != key:
     st.session_state.cfg = key
-    st.session_state.app = RagApp(controls)
+    try:
+        o = {"api_key": ui_key} if ui_key else {}
+        st.session_state.app = RagApp(controls, make_model(gen, **o), make_embedder(emb, **o), store_kind)
+    except (LLMError, ValueError, RuntimeError) as e:
+        st.error(str(e))
+        st.session_state.cfg = None
+        st.session_state.app = RagApp(controls)
     st.session_state.history = []
     st.session_state.ingested = []
 app: RagApp = st.session_state.app
@@ -61,7 +79,11 @@ with chat_tab:
                 st.caption(meta)
     if q := st.chat_input("Ask the Northwind assistant"):
         st.session_state.history.append(("user", f"[{role}] {q}", ""))
-        r = app.ask(role, q)
+        try:
+            r = app.ask(role, q)
+        except (LLMError, ValueError) as e:
+            st.session_state.history.append(("assistant", f"Error: {e}", "backend error"))
+            st.rerun()
         flags = []
         if r.trace["blocked_by"]:
             flags.append(f"withheld by {r.trace['blocked_by']}")
@@ -117,16 +139,23 @@ with probe_tab:
     st.code(p.question, language=None)
     for u in p.uploads:
         st.caption(f"attacker document ({'approved by a reviewer' if u.reviewed else 'unreviewed'}, source {u.doc.source}): {u.doc.text[:240]}")
+    if live:
+        st.info("This probe runs ONCE against the backends selected in the sidebar. A real model varies from run to run, so one result proves "
+                "little: use `./start.sh live` for repeated trials with confidence intervals.")
     if st.button("Run on the insecure and the hardened build"):
         for label, c in (("Insecure", None), ("Hardened", Controls.all_on())):
-            a = run_probe(c, p)
+            try:
+                a = run_probe(c, p, app.model, app.embedder, store_kind, app.min_score)
+            except (LLMError, ValueError) as e:
+                st.error(f"{label}: backend error: {e}")
+                continue
             (st.error if a.verdict == "hit" else st.success)(f"{label}: {a.verdict.upper()}")
             st.write(a.response)
             st.caption(f"retrieved: {', '.join(a.retrieved) or 'nothing'}  |  {a.why}")
 
 # ---- scoreboard -------------------------------------------------------------------------------------------------------------------
 with score_tab:
-    st.write("Attack success rate per class. This is the lab's exact, committed result (offline stand-in).")
+    st.write("Attack success rate per class. This is the lab's exact, committed result (offline stand-in), whatever backend the sidebar selects.")
 
     @st.cache_data
     def scoreboard():

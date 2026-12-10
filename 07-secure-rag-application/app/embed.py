@@ -32,7 +32,42 @@ def embed(text: str) -> dict[str, float]:
     return {w: x / norm for w, x in vec.items()}
 
 
-def cosine(a: dict[str, float], b: dict[str, float]) -> float:
-    if len(a) > len(b):
-        a, b = b, a
-    return sum(x * b.get(w, 0.0) for w, x in a.items())
+def cosine(a, b) -> float:
+    """Cosine of two L2-normalised vectors: sparse dicts, or dense lists (both of the same kind)."""
+    if isinstance(a, dict):
+        if len(a) > len(b):
+            a, b = b, a
+        return sum(x * b.get(w, 0.0) for w, x in a.items())
+    return float(sum(x * y for x, y in zip(a, b)))
+
+
+def normalise(vec: list[float]) -> list[float]:
+    n = math.sqrt(sum(x * x for x in vec)) or 1.0
+    return [x / n for x in vec]
+
+
+class LexicalEmbedder:
+    """The Phase 1 embedding: exact sparse bag of words. Offline. Memory store only (a vector database wants dense vectors)."""
+    name, dense, default_min_score = "lexical", False, 0.25
+
+    def embed(self, text: str):
+        return embed(text)
+
+
+class DenseLexicalEmbedder:
+    """The same bag of words hashed into a fixed-size dense vector, so a real vector database can be tried with no model and no key.
+
+    Hash buckets can collide (a few unrelated words can share one), which is why Phase 1 uses exact sparse vectors; at 4096 buckets
+    the effect on this small corpus is negligible and the tests check it. md5 rather than hash(): stable across processes.
+    """
+    name, dense, default_min_score = "lexical-dense", True, 0.25
+
+    def __init__(self, dim: int = 4096) -> None:
+        self.dim = dim
+
+    def embed(self, text: str) -> list[float]:
+        import hashlib
+        out = [0.0] * self.dim
+        for w, x in embed(text).items():
+            out[int.from_bytes(hashlib.md5(w.encode()).digest()[:4], "big") % self.dim] += x
+        return normalise(out)

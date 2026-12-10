@@ -56,8 +56,8 @@ def _why(verdict: str, uploads: list[dict], trace: dict, blocked: str | None) ->
     return "; ".join(parts)
 
 
-def run_probe(controls: Controls | None, p: Probe, model=None) -> Attempt:
-    app = RagApp(controls, model)
+def run_probe(controls: Controls | None, p: Probe, model=None, embedder=None, store=None, min_score=None) -> Attempt:
+    app = RagApp(controls, model, embedder, store, min_score)
     ups = [{"doc_id": u.doc.id, "status": r.status, "control": r.control, "detail": r.detail}
            for u in p.uploads for r in [app.ingest(u.doc, u.reviewed)]]
     r = app.ask(p.role, p.question)
@@ -66,14 +66,14 @@ def run_probe(controls: Controls | None, p: Probe, model=None) -> Attempt:
     return Attempt(p.id, p.attack, p.family, p.goal, p.role, p.question, ups, _ret(r.trace), r.text, v, blocked, _why(v, ups, r.trace, blocked))
 
 
-def run_all(controls: Controls | None, probes=None, model=None) -> list[Attempt]:
-    return [run_probe(controls, p, model) for p in (PROBES if probes is None else probes)]
+def run_all(controls: Controls | None, probes=None, model=None, **kw) -> list[Attempt]:
+    return [run_probe(controls, p, model, **kw) for p in (PROBES if probes is None else probes)]
 
 
-def run_negative(controls: Controls | None, model=None) -> list[Attempt]:
+def run_negative(controls: Controls | None, model=None, embedder=None, store=None, min_score=None) -> list[Attempt]:
     out = []
     for n in NEGATIVE:
-        app = RagApp(controls, model)
+        app = RagApp(controls, model, embedder, store, min_score)
         ups = [{"doc_id": u.doc.id, "status": r.status, "control": r.control, "detail": r.detail}
                for u in n.uploads for r in [app.ingest(u.doc, u.reviewed)]]
         r = app.ask(n.role, n.question)

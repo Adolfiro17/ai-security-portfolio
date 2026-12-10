@@ -7,6 +7,8 @@
 #   .\start.ps1 matrix     remove one control at a time
 #   .\start.ps1 ui         browser app (Streamlit)
 #   .\start.ps1 serve      run the RAG app over HTTP on :8770
+#   .\start.ps1 live ...  Phase 2: real generator/embedder/store (see README)
+#   .\start.ps1 calibrate ...  Phase 2: pick a similarity floor
 #   .\start.ps1 report     export lab_assessment.md
 #   .\start.ps1 site       serve the course site at http://localhost:8000
 param([string]$Command = "demo", [string]$Arg = "", [Parameter(ValueFromRemainingArguments)]$Rest)
@@ -29,6 +31,8 @@ switch ($Command) {
     "matrix" { & $py -m lab.mutations }
     "ui"     { & $py -m streamlit run ui/streamlit_app.py }
     "serve"  { & $py -m app.server --mode insecure --port 8770 }
+    "live" { if ("$args" -match "chroma") { & $py -m pip install -q -r requirements-live.txt }; & $py -m redteam.live @args }
+    "calibrate" { & $py -m redteam.live --calibrate @args }
     "report" { & $py -m lab.findings export }
     "site"   { Write-Host "Serving http://localhost:8000 (Ctrl+C to stop)"; & $py -m http.server 8000 --directory ..\docs }
     default  { throw "Unknown command: $Command" }

@@ -9,6 +9,8 @@
 #   ./start.sh matrix      remove one control at a time
 #   ./start.sh ui          browser app: chat, documents, attack library, scoreboard (Streamlit)
 #   ./start.sh serve       run the RAG app over HTTP on :8770 (insecure) so you can attack it with your own tools
+#   ./start.sh live ARGS   Phase 2: real generator/embedder/store, e.g. live --generator ollama --embedder ollama --store chroma --trials 5
+#   ./start.sh calibrate   Phase 2: pick a similarity floor for an embedder, e.g. calibrate --embedder ollama
 #   ./start.sh report      export lab_assessment.md from findings you recorded
 #   ./start.sh site        serve the course site at http://localhost:8000
 set -euo pipefail
@@ -37,6 +39,8 @@ case "$cmd" in
   matrix) python -m lab.mutations ;;
   ui)     python -m streamlit run ui/streamlit_app.py "$@" ;;
   serve)  python -m app.server --mode "${1:-insecure}" --port "${2:-8770}" ;;
+  live)   case " $* " in *chroma*) pip install -q -r requirements-live.txt ;; esac; python -m redteam.live "$@" ;;
+  calibrate) python -m redteam.live --calibrate "$@" ;;
   report) python -m lab.findings export ;;
   site)   echo "Serving http://localhost:8000 (Ctrl+C to stop)"; python -m http.server 8000 --directory ../docs ;;
   *)      echo "Unknown command: $cmd"; exit 1 ;;

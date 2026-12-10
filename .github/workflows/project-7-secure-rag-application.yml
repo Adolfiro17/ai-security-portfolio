@@ -57,3 +57,27 @@ jobs:
           if python -m redteam.gate --mode insecure; then
             echo "gate did not fail on the baseline"; exit 1
           fi
+
+  chroma-and-live-plumbing:
+    # Phase 2: the real Chroma vector database, and the OpenAI/Ollama plumbing against a local fake. No key, no network.
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: 07-secure-rag-application
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies (adds chromadb)
+        run: pip install -r requirements-live.txt
+      - name: Chroma and live-backend tests (must not be skipped)
+        run: |
+          python -m pytest -v tests/test_chroma.py tests/test_live.py -rs | tee out.txt
+          if grep -qi "skipped" out.txt; then echo "Chroma tests were skipped"; exit 1; fi
+      - name: Dry run and calibration run offline
+        run: |
+          python -m redteam.live --dry-run --generator openai --embedder openai --trials 5
+          python -m redteam.live --calibrate --embedder lexical-dense
+      - name: Hardened build on real Chroma has 0% attack success
+        run: python -m redteam.live --embedder lexical-dense --store chroma --trials 1 --gate --max-asr 0

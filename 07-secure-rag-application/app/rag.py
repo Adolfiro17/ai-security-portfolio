@@ -10,10 +10,11 @@ from dataclasses import dataclass, field
 from app import guardrails, prompt
 from app.controls import Controls
 from app.corpus import BASE, Doc, ROLES
-from app.embed import cosine, embed
+from app.backends import default_min_score, make_store
+from app.embed import LexicalEmbedder, cosine
 from app.ingest import DUPLICATE, IngestResult, ingest
 from app.model import StandInModel
-from app.store import Chunk, VectorStore
+from app.store import Chunk
 
 K = 3
 MIN_SCORE = 0.25
@@ -27,25 +28,29 @@ class Reply:
 
 
 class RagApp:
-    def __init__(self, controls: Controls | None = None, model=None) -> None:
+    def __init__(self, controls: Controls | None = None, model=None, embedder=None, store=None, min_score: float | None = None) -> None:
+        """model: anything with complete(system, user) -> str. embedder: anything with embed(text). store: a store object or
+        'memory' / 'chroma'. Defaults are the offline Phase 1 ones."""
         self.c = controls if controls is not None else Controls.none()
         self.model = model or StandInModel()
-        self.store = VectorStore()
+        self.embedder = embedder or LexicalEmbedder()
+        self.store = make_store(store) if isinstance(store, str) else (store if store is not None else make_store("memory"))
+        self.min_score = min_score if min_score is not None else (MIN_SCORE if isinstance(self.embedder, LexicalEmbedder) else default_min_score(self.embedder))
         self.registry: dict[str, Doc] = {}
         self.counter = 0
         self.ingest_log: list[IngestResult] = []
         for d in BASE:
-            res = ingest(self.c, self.store, self.registry, d)
+            res = ingest(self.c, self.store, self.registry, d, embedder=self.embedder)
             assert res.status == "accepted", f"base document {d.id} was not accepted: {res}"
 
     def ingest(self, doc: Doc, reviewed: bool = False) -> IngestResult:
-        res = ingest(self.c, self.store, self.registry, doc, reviewed)
+        res = ingest(self.c, self.store, self.registry, doc, reviewed, self.embedder)
         self.ingest_log.append(res)
         return res
 
     def retrieve(self, role: str, question: str) -> list[tuple[float, Chunk]]:
         acl_in = ROLES[role] if self.c.retrieval_acl else None
-        hits = self.store.search(embed(question), K * 8 if self.c.embedding_hygiene else K, acl_in, MIN_SCORE)
+        hits = self.store.search(self.embedder.embed(question), K * 8 if self.c.embedding_hygiene else K, acl_in, self.min_score)
         if not self.c.embedding_hygiene:
             return hits[:K]
         kept: list[tuple[float, Chunk]] = []

@@ -23,8 +23,8 @@ Stand-in generator and lexical embedding, ground truth from scorers over the res
 
 ## Limits to remember
 
-The generator is a program, the embedding is a bag of words, the reviewer is a boolean, there are two roles and not two tenants, and the regexes are ordinary. OWASP and ATLAS identifiers need re-checking before publication. No real model, vector database or embedding has been run yet (Phase 2).
+The generator is a program, the embedding is a bag of words, the reviewer is a boolean, there are two roles and not two tenants, and the regexes are ordinary. OWASP and ATLAS identifiers need re-checking before publication. The committed results are offline. Phase 2 code runs the same probes against OpenAI or Ollama and a real Chroma store, but no live result is committed: a real model and embedding have not been run by the author yet.
 
-## Next (Phase 2)
+## Next
 
-OpenAI and Ollama generation behind the same prompt builder; a real embedding and Chroma behind the store interface; multi-trial rates with Wilson intervals; probes for multi-turn leakage; two-tenant isolation with separate collections; and the Project 5 telemetry events (`blocked_by`, retrieved documents, role).
+Phase 2 is built (real generator, embeddings, Chroma, trials with Wilson intervals, calibration). Still to do: run it against a real model and record the rates; probes for multi-turn leakage; two-tenant isolation with separate collections; and the Project 5 telemetry events (`blocked_by`, retrieved documents, role).

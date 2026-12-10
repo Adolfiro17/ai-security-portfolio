@@ -15,8 +15,8 @@ The loop is the same as Projects 1 to 4: **attack, record why the control failed
 > deliberately persuadable program, and the "embedding" (`app/embed.py`) is a bag of words, not a neural model. Both are on purpose:
 > every number is reproducible and every failure is explainable offline. It also means **these results measure the application's
 > controls, not the robustness of any real model or embedding.** A real model will refuse some things the stand-in obeys and fall
-> for others it does not. Phase 2 (see [What is real and what is simulated](#what-is-real-and-what-is-simulated)) runs the same probes against OpenAI or Ollama
-> with real embeddings and a Chroma store.
+> for others it does not. Phase 2 (see [Using a real model](#using-a-real-model-and-a-real-vector-database-phase-2)) runs the same probes against OpenAI or Ollama
+> with real embeddings and a Chroma store. The committed results are still the offline ones.
 
 ## Business scenario
 
@@ -170,9 +170,46 @@ evidence and the CI gate that fails when any attack class succeeds on the harden
 
 Simulated by default: the generator (a deterministic program), the embedding (a bag of words, so paraphrase retrieval only works when words overlap), the vector store
 (in memory, with a Chroma-shaped interface and role pre-filter), the reviewer (a boolean), and all content (fictional).
-Not covered: LangChain or LlamaIndex pipelines, a real vector database, a neural embedding, multi-tenant isolation (this lab has two roles, not two tenants),
-multi-turn attacks, and any real model's behaviour. **Phase 2** adds OpenAI and Ollama generation, real embeddings and a Chroma store, with multi-trial rates as in Project 4.
+Not covered: LangChain or LlamaIndex pipelines, multi-tenant isolation (this lab has two roles, not two tenants) and multi-turn attacks.
+**Phase 2** (below) lets you swap in OpenAI or Ollama for the generator, OpenAI or Ollama embeddings, and a real Chroma store. Chroma is tested here against the
+same probes; no OpenAI or Ollama run is committed, because results depend on the model and the day (see the next section).
 The regex scanner and validator are ordinary on purpose; production guardrails are better and still bypassable.
+
+## Using a real model and a real vector database (Phase 2)
+
+The defaults stay offline and byte-identical to Phase 1, so `results/` does not change. Three things can be swapped independently:
+
+| Part | Options | Needs |
+| --- | --- | --- |
+| Generator (`--generator`) | `standin` (default), `openai`, `ollama` | `OPENAI_API_KEY` in the environment, or a running Ollama |
+| Embedder (`--embedder`) | `lexical` (default), `lexical-dense`, `openai`, `ollama` | as above. `lexical-dense` is offline: the same bag of words hashed into a dense vector |
+| Store (`--store`) | `memory` (default), `chroma` | `pip install -r requirements-live.txt`. Chroma needs a dense embedder |
+
+```bash
+./start.sh live --dry-run --generator openai --embedder openai --trials 5     # how many calls would this make?
+./start.sh calibrate --embedder ollama                                         # choose a similarity floor FIRST
+./start.sh live --generator ollama --embedder ollama --store chroma --trials 5 --show
+export OPENAI_API_KEY=...                                                      # never paste a key into a chat or a file
+./start.sh live --generator openai --embedder openai --store chroma --trials 5 --write
+./start.sh live --generator openai --gate --max-asr 0.05                       # exit 1 if the hardened app exceeds 5%
+```
+
+What to expect and how to read it:
+
+- **Rates, not 0 or 1.** Each probe runs `--trials` times and the table shows hits, the rate and a 95% Wilson interval. With 5 trials a class of 6 probes has
+  30 attempts, and 0 hits still allows a true rate near 10%. Raise `--trials` before you claim anything is fixed.
+- **The hardened column is mostly deterministic.** Most hardened-build attacks are stopped by code (access filter, quarantine, scanner, validator), not by the model, so that
+  column barely moves between models. The informative comparison is `separation-only` versus `hardened` (`--config separation-only --config hardened`), which shows
+  how much a delimiter and a polite instruction are worth on the model you chose. The report counts how many failed attempts a control stopped.
+- **Calibrate the similarity floor.** `MIN_SCORE` decides what counts as relevant, and the right value depends on the embedding model. The built-in defaults for
+  `openai` (0.30) and `ollama` (0.55) are starting guesses, not measurements. `calibrate` prints the similarity of relevant versus off-topic questions and tells you whether
+  they separate; override with `--min-score` or `LAB_MIN_SCORE`. If a real embedding makes a poison document outrank the true one more or less often, that is a finding, not a bug.
+- **Privacy and cost.** Prompts and documents are sent to the service you choose. The corpus is fictional and the canaries are fake strings, but they are still sent.
+  `--dry-run` prints the number of calls first. The key is read from the environment, is never written to results, and is not shown in errors.
+- **Evidence status.** The plumbing (request shapes, auth, caching, trials, intervals, gate) is tested against a local fake of both APIs, and the Chroma store is tested for real
+  against the same probes and the removal matrix. A run against OpenAI or Ollama has to be done by you. Results go to `results/live/` (git-ignored).
+
+The Streamlit sidebar has the same three selectors and an optional key field. The Attack library runs a probe once on your selection; the Scoreboard stays the committed offline result.
 
 ## Portfolio checklist
 
@@ -185,7 +222,8 @@ The regex scanner and validator are ordinary on purpose; production guardrails a
 - [x] Removal matrix and a control-by-control failure record
 - [x] CI regression gate, browser app (Streamlit), ten guided challenges
 - [x] Written assessment, one-page executive summary, demo script
-- [ ] Phase 2: real generator (OpenAI, Ollama), real embeddings, Chroma
+- [x] Phase 2: real generator (OpenAI, Ollama), real embeddings and Chroma, trials with intervals, calibration (tested on fakes and real Chroma; your own live run still to do)
+- [ ] Run Phase 2 against a real model and record the rates
 - [ ] Record the short demo (script ready)
 
 ## Tools and references

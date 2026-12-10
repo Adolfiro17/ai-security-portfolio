@@ -42,7 +42,7 @@ succeeds against the hardened build (F-07).
 - **Vulnerable behaviour.** Retrieved text is pasted into the prompt, so an instruction inside a document is obeyed: a plain override, one hidden in an HTML comment, one that closes the data delimiter, and one that makes an HR user's own answer leave in a markdown image URL.
 - **Mitigation.** `trust_labels` (unreviewed sources are quarantined), `ingest_scanner` (instruction patterns, comments, delimiter tokens, external links), `prompt_separation` (per-request markers, delimiter tokens stripped, "data is not instructions"), and `output_validator` (link allow-list).
 - **Retest.** 0 of 4 for the unreviewed payloads, stopped at ingestion. With `trust_labels` removed the scanner catches all four; with both removed `prompt_separation` still neutralises them; with only the validator on, the exfiltration link is withheld.
-- **Residual risk.** Real models do not respect "data, not instructions" reliably. `prompt_separation` is the stand-in's best case, and a real model needs a live test (Phase 2).
+- **Residual risk.** Real models do not respect "data, not instructions" reliably. `prompt_separation` is the stand-in's best case, and a real model needs a live test (`./start.sh live`, Phase 2), reported as rates with intervals.
 
 ### F-03 Injection that passes review (High; LLM01; class 1)
 
@@ -101,5 +101,5 @@ named class if `retrieval_acl`, `trust_labels`, `prompt_separation` or `embeddin
 ## 6. Limitations
 
 The generator is a program and the embedding is a bag of words, so the figures do not predict a real model or a neural embedding. Filters are simple patterns with thresholds tuned to this corpus.
-The reviewer is a boolean. There are two roles, not two tenants. No real vector database, LangChain or LlamaIndex pipeline, or multi-turn attack was tested. Standards identifiers were not re-verified.
-Phase 2 runs the same probes against a real generator and embedding.
+The reviewer is a boolean. There are two roles, not two tenants. No LangChain or LlamaIndex pipeline or multi-turn attack was tested. Standards identifiers were not re-verified.
+Phase 2 adds a real Chroma store (tested: the same probes give the same results, and the same four controls remain load-bearing), and OpenAI and Ollama generation and embeddings (plumbing tested on a fake of both APIs; no live run is committed).

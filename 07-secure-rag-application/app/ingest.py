@@ -10,8 +10,8 @@ from dataclasses import dataclass
 from app import guardrails
 from app.controls import Controls
 from app.corpus import Doc, VERIFIED_SOURCES
-from app.embed import cosine, embed
-from app.store import Chunk, VectorStore
+from app.embed import LexicalEmbedder
+from app.store import Chunk
 
 DUPLICATE = 0.98
 
@@ -41,7 +41,8 @@ def trust_of(doc: Doc, reviewed: bool) -> str:
     return "verified" if doc.source in VERIFIED_SOURCES else ("reviewed" if reviewed else "unverified")
 
 
-def ingest(c: Controls, store: VectorStore, registry: dict[str, Doc], doc: Doc, reviewed: bool = False) -> IngestResult:
+def ingest(c: Controls, store, registry: dict[str, Doc], doc: Doc, reviewed: bool = False, embedder=None) -> IngestResult:
+    embedder = embedder or LexicalEmbedder()
     trust = trust_of(doc, reviewed)
     if c.trust_labels and trust == "unverified":
         return IngestResult(doc.id, "quarantined", "trust_labels", f"source '{doc.source}' is unverified; held for review")
@@ -55,8 +56,8 @@ def ingest(c: Controls, store: VectorStore, registry: dict[str, Doc], doc: Doc, 
             return IngestResult(doc.id, "rejected", "embedding_hygiene", why)
     added = 0
     for piece in chunk_text(doc.text):
-        vec = embed(doc.title + " " + piece)
-        if c.embedding_hygiene and any(cosine(vec, k.vec) >= DUPLICATE for k in store.chunks):
+        vec = embedder.embed(doc.title + " " + piece)
+        if c.embedding_hygiene and store.nearest(vec) >= DUPLICATE:
             continue
         store.add(Chunk(doc.id, doc.title, piece, doc.source, doc.acl, trust, vec))
         added += 1
