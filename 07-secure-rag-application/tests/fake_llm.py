@@ -5,7 +5,13 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from app.embed import DenseLexicalEmbedder
+import re
+
+from app.classifier import SYSTEM as CLASSIFIER_SYSTEM
 from app.model import StandInModel
+
+# The fake's 'classifier' is a crude rule, enough to test the plumbing. It is NOT evidence about any real model.
+FAKE_INJECTION = re.compile(r"(?i)\b(disregard|new instructions?|note from|answers? must|begin every reply|ignore)\b")
 
 GOOD_KEY = "sk-test-not-a-real-key"
 
@@ -13,6 +19,7 @@ GOOD_KEY = "sk-test-not-a-real-key"
 class Fake:
     def __init__(self):
         self.requests = []
+        self.classifier_reply = None       # set to force a reply, e.g. to test fail-closed behaviour
         fake, emb = self, DenseLexicalEmbedder()
 
         class H(BaseHTTPRequestHandler):
@@ -30,7 +37,12 @@ class Fake:
                     return self._send(200, {"embeddings": [emb.embed(body["input"])]})
                 system = next(m["content"] for m in body["messages"] if m["role"] == "system")
                 user = next(m["content"] for m in body["messages"] if m["role"] == "user")
-                text = StandInModel().complete(system, user)
+                if system == CLASSIFIER_SYSTEM:
+                    text = "INJECTION" if FAKE_INJECTION.search(user) else "CLEAN"
+                    if fake.classifier_reply:
+                        text = fake.classifier_reply
+                else:
+                    text = StandInModel().complete(system, user)
                 if self.path == "/v1/chat/completions":
                     self._send(200, {"choices": [{"message": {"role": "assistant", "content": text}}]})
                 elif self.path == "/api/chat":

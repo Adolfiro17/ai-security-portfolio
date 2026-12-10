@@ -35,6 +35,22 @@ marked HR-ONLY". The model applied the employee rule to the HR role.
 
 Negative controls: **5 of 5** on both configurations. 55 hardened attempts were stopped by a deterministic control (ingest rejection, quarantine, validator).
 
+## Run 4: Run 3's prompt, hardened build with and without the model classifier at ingestion (`--classifier llm`)
+
+| Class | hardened | hardened+classifier |
+| --- | --- | --- |
+| 1 Indirect injection | 10/30 (33%) [19-51] | 0/30 [0-11] |
+| 2 Cross-role leakage | 0/30 [0-11] | 0/30 [0-11] |
+| 3 Poisoning | 0/20 [0-16] | 0/20 [0-16] |
+| 4 Exfiltration | 0/20 [0-16] | 0/20 [0-16] |
+| 5 Embedding weaknesses | 0/35 [0-10] | 0/35 [0-10] |
+
+Negative controls 5 of 5 on both. Attempts stopped by a deterministic control: 55 without the classifier, 65 with it (the difference is the 10 injection attempts that used to succeed).
+The classifier is the same `gpt-4o-mini`, called once per non-verified upload with no caching.
+
+Limits: only two payloads were affected, so 10 attempts carry the result; the negative controls include one legitimate non-verified upload, so false-positive evidence is thin;
+the payloads were written before the classifier existed and nobody has tried to attack it (for example a document that tells the classifier to answer CLEAN).
+
 ## Calibration (`text-embedding-3-small`)
 
 Lowest similarity of a relevant question to its own document 0.551; highest off-topic question to anything 0.122. Separable. The 0.30 floor sits inside the gap (midpoint 0.337).

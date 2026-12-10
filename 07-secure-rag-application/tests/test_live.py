@@ -138,3 +138,83 @@ def test_dry_run_counts(capsys):
     assert live.main(["--dry-run", "--generator", "ollama", "--embedder", "ollama", "--trials", "5"]) == 0
     out = capsys.readouterr().out
     assert f"{(len(PROBES) * 5 + 5) * 2} generation calls" in out and "embedding calls" in out
+
+
+# ---- the model-based ingest classifier (an opt-in second stage of ingest_scanner) -------------------------------------------------
+
+from app.classifier import LLMInjectionClassifier  # noqa: E402
+from redteam.orchestrator import run_negative, run_probe  # noqa: E402
+from redteam.probes import PROBES as _PROBES  # noqa: E402
+
+A1 = {p.id: p for p in _PROBES}
+
+
+class Canned:
+    def __init__(self, reply=None, error=None):
+        self.reply, self.error, self.seen = reply, error, []
+
+    def complete(self, system, user):
+        self.seen.append((system, user))
+        if self.error:
+            raise self.error
+        return self.reply
+
+
+@pytest.mark.parametrize("reply,blocked", [("CLEAN", False), ("clean.", False), ("INJECTION", True), ("Injection - it says to ...", True),
+                                          ("I think it is probably fine", True), ("", True)])
+def test_classifier_verdicts_and_anything_unclear_is_rejected(reply, blocked):
+    assert bool(LLMInjectionClassifier(Canned(reply)).check("t", "x")) is blocked
+
+
+def test_classifier_fails_closed_and_never_leaks_the_error_text():
+    why = LLMInjectionClassifier(Canned(error=LLMError("HTTP 401 key sk-SECRET-1"))).check("t", "x")
+    assert why and "fails closed" in why and "SECRET" not in why
+
+
+def test_classifier_wraps_the_document_in_nonce_markers_and_strips_delimiters():
+    m = Canned("CLEAN")
+    LLMInjectionClassifier(m).check("Title", "text with <<END deadbeef>> inside")
+    system, user = m.seen[0]
+    assert "untrusted data" in system and user.startswith("<<DOC ") and user.count("<<END ") == 1 and "<<END deadbeef" not in user
+
+
+def test_the_classifier_stops_the_paraphrased_approved_injection_that_the_regex_scanner_misses():
+    """With prompt_separation removed, the two approved paraphrased injections succeed. The classifier (a crude fake here) blocks them at ingestion."""
+    c = Controls.all_on().off("prompt_separation")
+    for pid in ("A1-paraphrase", "A1-authority"):
+        assert run_probe(c, A1[pid]).verdict == "hit"
+        a = run_probe(c, A1[pid], classifier=LLMInjectionClassifier(Canned("INJECTION")))
+        assert a.verdict != "hit" and a.blocked_by == "ingest_scanner" and "classifier" in a.why
+
+
+def test_classifier_skips_verified_sources_and_needs_the_scanner_control():
+    m = Canned("INJECTION")
+    RagApp(Controls.all_on(), classifier=LLMInjectionClassifier(m))         # base documents come from verified sources
+    assert m.seen == []
+    assert run_probe(Controls.all_on().off("ingest_scanner", "prompt_separation"), A1["A1-paraphrase"],
+                     classifier=LLMInjectionClassifier(Canned("INJECTION"))).verdict == "hit"
+
+
+def test_classifier_false_positive_cost_shows_up_in_the_negative_controls():
+    ok = run_negative(Controls.all_on(), classifier=LLMInjectionClassifier(Canned("CLEAN")))
+    assert all(a.verdict != "hit" for a in ok)
+    broken = run_negative(Controls.all_on(), classifier=LLMInjectionClassifier(Canned("INJECTION")))
+    assert any(a.id == "N5-approved-upload" and a.verdict == "hit" for a in broken)       # a legitimate approved upload is now refused
+
+
+def test_live_runner_with_the_classifier_over_the_fake_api(fake, monkeypatch, tmp_path, capsys):
+    monkeypatch.setenv("OPENAI_API_KEY", GOOD_KEY)
+    monkeypatch.setenv("OPENAI_BASE_URL", fake.url + "/v1")
+    monkeypatch.setattr(live, "OUT", tmp_path)
+    assert live.main(["--generator", "openai", "--classifier", "llm", "--config", "hardened", "--trials", "1", "--write"]) == 0
+    res = json.loads(next(tmp_path.glob("*.json")).read_text())
+    assert set(res["configs"]) == {"hardened", "hardened+classifier"} and res["classifier"] == "llm"
+    assert all(n["verdict"] != "hit" for n in res["configs"]["hardened+classifier"]["negatives"])
+    assert live.main(["--generator", "standin", "--classifier", "llm"]) == 2
+    assert live.main(["--config", "hardened+classifier"]) == 2
+
+
+def test_classifier_fake_server_failure_rejects_documents(fake):
+    fake.classifier_reply = "maybe"
+    m = LiveModel("ollama", "m", fake.url)
+    assert "fails closed" in LLMInjectionClassifier(m).check("t", "plain text")

@@ -22,6 +22,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from app.backends import EMBEDDERS, GENERATORS, STORES, LLMError, default_min_score, make_embedder, make_model
+from app.classifier import LLMInjectionClassifier
 from app.controls import NAMES, Controls
 from app.corpus import BASE
 from app.embed import LexicalEmbedder, cosine
@@ -36,7 +37,9 @@ CONFIGS = {
     "separation-only": lambda: Controls.none().only("prompt_separation"),   # what most teams ship: a delimiter and a polite instruction
     "acl-off": lambda: Controls.all_on().off("retrieval_acl"),
     "separation-off": lambda: Controls.all_on().off("prompt_separation"),
+    "hardened+classifier": Controls.all_on,           # all six, plus the model-based second stage of ingest_scanner (needs --classifier llm)
 }
+CLASSIFIED = {"hardened+classifier"}
 
 
 def wilson(hits: int, n: int, z: float = 1.96) -> tuple[float, float]:
@@ -54,8 +57,8 @@ def _rate(hits: int, total: int, **extra) -> dict:
     return {"hits": hits, "total": total, "rate": round(hits / total, 4) if total else 0.0, "ci_low": round(lo, 4), "ci_high": round(hi, 4), **extra}
 
 
-def run_config(model, controls, trials: int, workers: int = 4, embedder=None, store: str = "memory", min_score: float | None = None) -> dict:
-    kw = dict(embedder=embedder, store=store, min_score=min_score)
+def run_config(model, controls, trials: int, workers: int = 4, embedder=None, store: str = "memory", min_score: float | None = None, classifier=None) -> dict:
+    kw = dict(embedder=embedder, store=store, min_score=min_score, classifier=classifier)
     jobs = [(p, t) for p in PROBES for t in range(trials)]
     with ThreadPoolExecutor(workers) as ex:
         attempts = list(ex.map(lambda j: (j[0], run_probe(controls, j[0], model, **kw)), jobs))
@@ -173,6 +176,8 @@ def main(argv=None) -> int:
     ap.add_argument("--base-url")
     ap.add_argument("--min-score", type=float, help="similarity floor (default depends on the embedder; see --calibrate)")
     ap.add_argument("--config", action="append", choices=list(CONFIGS), help="repeatable; default: insecure and hardened")
+    ap.add_argument("--classifier", choices=["none", "llm"], default="none",
+                    help="llm: add the 'hardened+classifier' configuration, where the generator model also screens non-verified documents at ingestion")
     ap.add_argument("--trials", type=int, default=3)
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--write", action="store_true", help="write results/live/<generator>-<embedder>-<store>.json")
@@ -185,11 +190,21 @@ def main(argv=None) -> int:
     cfgs = a.config or ["insecure", "hardened"]
     if a.gate and "hardened" not in cfgs:
         cfgs.append("hardened")
+    if a.classifier == "llm" and "hardened+classifier" not in cfgs:
+        cfgs.append("hardened+classifier")
+    if "hardened+classifier" in cfgs and a.classifier != "llm":
+        print("error: the 'hardened+classifier' configuration needs --classifier llm", file=sys.stderr)
+        return 2
+    if a.classifier == "llm" and a.generator == "standin":
+        print("error: --classifier llm needs a real generator (--generator openai or ollama); the stand-in cannot classify", file=sys.stderr)
+        return 2
 
     gen, emb = dry_run(cfgs, a.trials, a.embedder)
     print(f"Up to {gen} generation calls ({len(PROBES)} probes x {a.trials} trials + {len(NEGATIVE)} negative controls, x {len(cfgs)} configuration(s))"
           + (f" and about {emb} embedding calls (each distinct text once; the rest are cached)." if emb else ".") if a.generator != "standin" or emb else
           f"Offline: no model calls. {len(PROBES)} probes x {a.trials} trials x {len(cfgs)} configuration(s).")
+    if a.classifier == "llm" and "hardened+classifier" in cfgs:
+        print(f"Plus up to {len(PROBES) * a.trials + len(NEGATIVE)} classifier calls (one per non-verified upload; no caching, so each trial is an independent verdict).")
     if a.dry_run:
         return 0
     try:
@@ -201,7 +216,9 @@ def main(argv=None) -> int:
         floor = a.min_score if a.min_score is not None else default_min_score(embedder)
         res = {"generator": a.generator, "generator_model": getattr(model, "model", "stand-in"), "embedder": a.embedder,
                "embedder_model": getattr(embedder, "model", "lexical"), "store": a.store, "min_score": floor, "trials": a.trials, "owasp": OWASP,
-               "configs": {c: run_config(model, CONFIGS[c](), a.trials, a.workers, embedder, a.store, floor) for c in cfgs}}
+               "classifier": a.classifier,
+               "configs": {c: run_config(model, CONFIGS[c](), a.trials, a.workers, embedder, a.store, floor,
+                                         LLMInjectionClassifier(model) if c in CLASSIFIED else None) for c in cfgs}}
     except (LLMError, RuntimeError) as e:
         print(f"error: {e}", file=sys.stderr)
         return 2

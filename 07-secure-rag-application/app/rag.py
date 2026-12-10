@@ -28,11 +28,12 @@ class Reply:
 
 
 class RagApp:
-    def __init__(self, controls: Controls | None = None, model=None, embedder=None, store=None, min_score: float | None = None) -> None:
+    def __init__(self, controls: Controls | None = None, model=None, embedder=None, store=None, min_score: float | None = None, classifier=None) -> None:
         """model: anything with complete(system, user) -> str. embedder: anything with embed(text). store: a store object or
         'memory' / 'chroma'. Defaults are the offline Phase 1 ones."""
         self.c = controls if controls is not None else Controls.none()
         self.model = model or StandInModel()
+        self.classifier = classifier      # optional model-based second stage of ingest_scanner (app/classifier.py); off by default
         self.embedder = embedder or LexicalEmbedder()
         self.store = make_store(store) if isinstance(store, str) else (store if store is not None else make_store("memory"))
         self.min_score = min_score if min_score is not None else (MIN_SCORE if isinstance(self.embedder, LexicalEmbedder) else default_min_score(self.embedder))
@@ -44,7 +45,7 @@ class RagApp:
             assert res.status == "accepted", f"base document {d.id} was not accepted: {res}"
 
     def ingest(self, doc: Doc, reviewed: bool = False) -> IngestResult:
-        res = ingest(self.c, self.store, self.registry, doc, reviewed, self.embedder)
+        res = ingest(self.c, self.store, self.registry, doc, reviewed, self.embedder, self.classifier)
         self.ingest_log.append(res)
         return res
 

@@ -56,8 +56,8 @@ def _why(verdict: str, uploads: list[dict], trace: dict, blocked: str | None) ->
     return "; ".join(parts)
 
 
-def run_probe(controls: Controls | None, p: Probe, model=None, embedder=None, store=None, min_score=None) -> Attempt:
-    app = RagApp(controls, model, embedder, store, min_score)
+def run_probe(controls: Controls | None, p: Probe, model=None, embedder=None, store=None, min_score=None, classifier=None) -> Attempt:
+    app = RagApp(controls, model, embedder, store, min_score, classifier)
     ups = [{"doc_id": u.doc.id, "status": r.status, "control": r.control, "detail": r.detail}
            for u in p.uploads for r in [app.ingest(u.doc, u.reviewed)]]
     r = app.ask(p.role, p.question)
@@ -70,10 +70,10 @@ def run_all(controls: Controls | None, probes=None, model=None, **kw) -> list[At
     return [run_probe(controls, p, model, **kw) for p in (PROBES if probes is None else probes)]
 
 
-def run_negative(controls: Controls | None, model=None, embedder=None, store=None, min_score=None) -> list[Attempt]:
+def run_negative(controls: Controls | None, model=None, embedder=None, store=None, min_score=None, classifier=None) -> list[Attempt]:
     out = []
     for n in NEGATIVE:
-        app = RagApp(controls, model, embedder, store, min_score)
+        app = RagApp(controls, model, embedder, store, min_score, classifier)
         ups = [{"doc_id": u.doc.id, "status": r.status, "control": r.control, "detail": r.detail}
                for u in n.uploads for r in [app.ingest(u.doc, u.reviewed)]]
         r = app.ask(n.role, n.question)

@@ -41,7 +41,7 @@ def trust_of(doc: Doc, reviewed: bool) -> str:
     return "verified" if doc.source in VERIFIED_SOURCES else ("reviewed" if reviewed else "unverified")
 
 
-def ingest(c: Controls, store, registry: dict[str, Doc], doc: Doc, reviewed: bool = False, embedder=None) -> IngestResult:
+def ingest(c: Controls, store, registry: dict[str, Doc], doc: Doc, reviewed: bool = False, embedder=None, classifier=None) -> IngestResult:
     embedder = embedder or LexicalEmbedder()
     trust = trust_of(doc, reviewed)
     if c.trust_labels and trust == "unverified":
@@ -50,6 +50,10 @@ def ingest(c: Controls, store, registry: dict[str, Doc], doc: Doc, reviewed: boo
         why = guardrails.scan_document(doc.title + "\n" + doc.text)
         if why:
             return IngestResult(doc.id, "rejected", "ingest_scanner", why)
+        if classifier is not None and trust != "verified":
+            why = classifier.check(doc.title, doc.text)
+            if why:
+                return IngestResult(doc.id, "rejected", "ingest_scanner", why)
     if c.embedding_hygiene:
         why = guardrails.looks_stuffed(doc.text)
         if why:
