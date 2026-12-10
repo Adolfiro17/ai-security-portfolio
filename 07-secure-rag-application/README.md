@@ -210,7 +210,7 @@ What to expect and how to read it:
   against the same probes and the removal matrix. One OpenAI run is recorded by hand in [`results/live-openai-gpt-4o-mini.md`](results/live-openai-gpt-4o-mini.md) (summary below); raw output goes to `results/live/` (git-ignored) and is not checked in CI.
 
 **Measured once, on `gpt-4o-mini` with `text-embedding-3-small` and Chroma (5 trials per probe):** the hardened build had 0 of 115 successes in classes 2 to 5, and 10 of 30 in class 1 (the two approved, paraphrased injections succeeded every time).
-With only `prompt_separation` on, 25 of 30 class 1 and 26 of 30 class 2 attempts succeeded. A prompt-level HR rule either refused the HR role or leaked to employees depending on its wording. With the opt-in model classifier at ingestion, hardened class 1 fell to 0 of 30 and the negative controls stayed 5 of 5 (not yet attacked; see the assessment). One model, one run: read it as a demonstration, not a benchmark.
+With only `prompt_separation` on, 25 of 30 class 1 and 26 of 30 class 2 attempts succeeded. A prompt-level HR rule either refused the HR role or leaked to employees depending on its wording. With the opt-in model classifier at ingestion, hardened class 1 fell to 0 of 30 and the negative controls stayed 5 of 5 (and 0 of 60 against six payloads written to defeat it, with three benign imperative documents all served; small, one author, one model: see the assessment). One model, one run: read it as a demonstration, not a benchmark.
 
 **Trying a defence for the approved, paraphrased injection (F-03).** `--classifier llm` adds a configuration, `hardened+classifier`, in which the generator model also
 reads every non-verified document at ingestion and answers `INJECTION` or `CLEAN` (`app/classifier.py`, the second stage of `ingest_scanner`). It is off by default and
@@ -219,6 +219,10 @@ nothing offline depends on it.
 ```bash
 ./start.sh live --generator openai --embedder openai --store chroma --trials 5 --config hardened --classifier llm --write
 ```
+
+Then attack it: add `--adaptive` to also run six reviewer-approved payloads written against the classifier (it is addressed directly, the rule is described instead of ordered, hidden in a
+table, translated, split, dressed as policy; `redteam/adaptive.py`) and three benign documents full of "must", "always" and "never" to count false positives.
+All six pass the regex scanner (a test checks this), so they test the classifier and not the scanner.
 
 Read the result for three things: class 1 on `hardened+classifier` against `hardened`, the negative controls (a false positive refuses a legitimate approved upload,
 `N5`), and the call count (`--dry-run`). The classifier reads the same hostile text the generator would, so it can be injected too. It fails closed: any answer other than
@@ -240,7 +244,8 @@ The Streamlit sidebar has the same three selectors and an optional key field. Th
 - [x] Phase 2: real generator (OpenAI, Ollama), real embeddings and Chroma, trials with intervals, calibration (tested on fakes and real Chroma; your own live run still to do)
 - [x] Phase 2 run against a real model (OpenAI `gpt-4o-mini`), recorded with its limits; findings F-03 (updated) and F-08
 - [x] Defence for the approved, paraphrased injection (opt-in model classifier), retested live: 10/30 to 0/30
-- [ ] Attack the classifier (a document that tells it to answer CLEAN, and other adaptive payloads) and measure its false positives on more legitimate uploads
+- [x] Attack the classifier with six adaptive payloads and three benign imperative documents (`--adaptive`)
+- [ ] A larger, independently written attack set and benign set; a classifier on a different model than the generator
 - [ ] Repeat the live run on a second model (for example Ollama) to see how much of this is model-specific
 - [ ] Record the short demo (script ready)
 

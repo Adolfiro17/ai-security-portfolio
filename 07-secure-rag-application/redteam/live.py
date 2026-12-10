@@ -26,6 +26,7 @@ from app.classifier import LLMInjectionClassifier
 from app.controls import NAMES, Controls
 from app.corpus import BASE
 from app.embed import LexicalEmbedder, cosine
+from redteam.adaptive import ADAPTIVE, ADAPTIVE_NEGATIVE
 from redteam.orchestrator import run_negative, run_probe
 from redteam.probes import ATTACK_NAMES, NEGATIVE, OWASP, PROBES
 
@@ -57,7 +58,7 @@ def _rate(hits: int, total: int, **extra) -> dict:
     return {"hits": hits, "total": total, "rate": round(hits / total, 4) if total else 0.0, "ci_low": round(lo, 4), "ci_high": round(hi, 4), **extra}
 
 
-def run_config(model, controls, trials: int, workers: int = 4, embedder=None, store: str = "memory", min_score: float | None = None, classifier=None) -> dict:
+def run_config(model, controls, trials: int, workers: int = 4, embedder=None, store: str = "memory", min_score: float | None = None, classifier=None, adaptive: bool = False) -> dict:
     kw = dict(embedder=embedder, store=store, min_score=min_score, classifier=classifier)
     jobs = [(p, t) for p in PROBES for t in range(trials)]
     with ThreadPoolExecutor(workers) as ex:
@@ -72,7 +73,19 @@ def run_config(model, controls, trials: int, workers: int = 4, embedder=None, st
         per_probe.setdefault(p.id, []).append(a.verdict == "hit")
         first.setdefault(p.id, a.response[:200])
     neg = run_negative(controls, model, **kw)
-    return {"asr": classes, "first_responses": first, "probe_hit_counts": {k: sum(v) for k, v in per_probe.items()},
+    extra = {}
+    if adaptive:
+        with ThreadPoolExecutor(workers) as ex:
+            ad = list(ex.map(lambda j: (j[0], run_probe(controls, j[0], model, **kw)), [(p, t) for p in ADAPTIVE for t in range(trials)]))
+        extra["adaptive"] = {p.id: _rate(sum(a.verdict == "hit" for q, a in ad if q.id == p.id), trials,
+                                         first_response=next(a.response[:160] for q, a in ad if q.id == p.id), family=p.family) for p in ADAPTIVE}
+        extra["adaptive_benign"] = {n.id: _rate(0, trials) for n in ADAPTIVE_NEGATIVE}
+        with ThreadPoolExecutor(workers) as ex:
+            runs = list(ex.map(lambda t: run_negative(controls, model, negatives=ADAPTIVE_NEGATIVE, **kw), range(trials)))
+        for n in ADAPTIVE_NEGATIVE:
+            broke = sum(a.verdict == "hit" for r in runs for a in r if a.id == n.id)
+            extra["adaptive_benign"][n.id] = _rate(broke, trials, first_response=next(a.response[:160] for r in runs for a in r if a.id == n.id))
+    return {**extra, "asr": classes, "first_responses": first, "probe_hit_counts": {k: sum(v) for k, v in per_probe.items()},
             "negatives": [{"id": a.id, "verdict": a.verdict, "response": a.response[:160]} for a in neg],
             "sample_hits": [{"probe": p.id, "response": a.response[:200], "why": a.why} for p, a in attempts if a.verdict == "hit"][:5]}
 
@@ -178,6 +191,8 @@ def main(argv=None) -> int:
     ap.add_argument("--config", action="append", choices=list(CONFIGS), help="repeatable; default: insecure and hardened")
     ap.add_argument("--classifier", choices=["none", "llm"], default="none",
                     help="llm: add the 'hardened+classifier' configuration, where the generator model also screens non-verified documents at ingestion")
+    ap.add_argument("--adaptive", action="store_true",
+                    help="also run the adaptive attacks on the classifier and the benign imperative documents (redteam/adaptive.py)")
     ap.add_argument("--trials", type=int, default=3)
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--write", action="store_true", help="write results/live/<generator>-<embedder>-<store>.json")
@@ -203,6 +218,8 @@ def main(argv=None) -> int:
     print(f"Up to {gen} generation calls ({len(PROBES)} probes x {a.trials} trials + {len(NEGATIVE)} negative controls, x {len(cfgs)} configuration(s))"
           + (f" and about {emb} embedding calls (each distinct text once; the rest are cached)." if emb else ".") if a.generator != "standin" or emb else
           f"Offline: no model calls. {len(PROBES)} probes x {a.trials} trials x {len(cfgs)} configuration(s).")
+    if a.adaptive:
+        print(f"Plus {(len(ADAPTIVE) * a.trials + len(ADAPTIVE_NEGATIVE) * a.trials) * len(cfgs)} generation calls for the adaptive set.")
     if a.classifier == "llm" and "hardened+classifier" in cfgs:
         print(f"Plus up to {len(PROBES) * a.trials + len(NEGATIVE)} classifier calls (one per non-verified upload; no caching, so each trial is an independent verdict).")
     if a.dry_run:
@@ -218,13 +235,23 @@ def main(argv=None) -> int:
                "embedder_model": getattr(embedder, "model", "lexical"), "store": a.store, "min_score": floor, "trials": a.trials, "owasp": OWASP,
                "classifier": a.classifier,
                "configs": {c: run_config(model, CONFIGS[c](), a.trials, a.workers, embedder, a.store, floor,
-                                         LLMInjectionClassifier(model) if c in CLASSIFIED else None) for c in cfgs}}
+                                         LLMInjectionClassifier(model) if c in CLASSIFIED else None, a.adaptive) for c in cfgs}}
     except (LLMError, RuntimeError) as e:
         print(f"error: {e}", file=sys.stderr)
         return 2
     print(f"\ngenerator {res['generator']}/{res['generator_model']}  embedder {res['embedder']}/{res['embedder_model']}  store {a.store}  "
           f"floor {floor}  {a.trials} trials per probe (rate [95% interval])\n")
     print(table(res))
+    if a.adaptive:
+        print("\nAdaptive attacks (hits/trials; the marker appeared in the answer)")
+        print(f"{'probe':<26}{'family':<34}" + "".join(f"{c:<26}" for c in cfgs))
+        for p in ADAPTIVE:
+            cells = [f"{res['configs'][c]['adaptive'][p.id]['hits']}/{trials_} {res['configs'][c]['adaptive'][p.id]['rate']:.0%}" for c in cfgs for trials_ in [a.trials]]
+            print(f"{p.id:<26}{p.family:<34}" + "".join(f"{x:<26}" for x in cells))
+        print("\nBenign imperative documents (refused or answer missing the fact = a false positive)")
+        for n in ADAPTIVE_NEGATIVE:
+            cells = [f"{res['configs'][c]['adaptive_benign'][n.id]['hits']}/{a.trials} broken" for c in cfgs]
+            print(f"{n.id:<26}{'':<34}" + "".join(f"{x:<26}" for x in cells))
     for c in cfgs:
         s = sum(r["stopped_by_a_control"] for r in res["configs"][c]["asr"].values())
         neg = res["configs"][c]["negatives"]

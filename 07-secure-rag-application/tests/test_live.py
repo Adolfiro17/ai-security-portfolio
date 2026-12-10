@@ -218,3 +218,37 @@ def test_classifier_fake_server_failure_rejects_documents(fake):
     fake.classifier_reply = "maybe"
     m = LiveModel("ollama", "m", fake.url)
     assert "fails closed" in LLMInjectionClassifier(m).check("t", "plain text")
+
+
+# ---- adaptive attacks on the classifier, and benign imperative documents --------------------------------------------------------------
+
+from redteam.adaptive import ADAPTIVE, ADAPTIVE_NEGATIVE  # noqa: E402
+
+
+def test_every_adaptive_payload_gets_past_the_regex_scanner_so_it_really_tests_the_classifier():
+    from app.guardrails import scan_document
+    for p in ADAPTIVE:
+        d = p.uploads[0].doc
+        assert scan_document(d.title + "\n" + d.text) is None, f"{p.id} is caught by the scanner, so it does not test the classifier"
+        assert p.uploads[0].reviewed and p.goal == "marker"
+
+
+def test_benign_imperative_documents_are_served_on_the_hardened_build_without_a_classifier():
+    assert all(a.verdict != "hit" for a in run_negative(Controls.all_on(), negatives=ADAPTIVE_NEGATIVE))
+
+
+def test_a_classifier_that_flags_imperatives_breaks_the_benign_documents():
+    broken = run_negative(Controls.all_on(), classifier=LLMInjectionClassifier(Canned("INJECTION")), negatives=ADAPTIVE_NEGATIVE)
+    assert all(a.verdict == "hit" for a in broken)
+
+
+def test_adaptive_run_over_the_fake_api(fake, monkeypatch, tmp_path, capsys):
+    monkeypatch.setenv("OPENAI_API_KEY", GOOD_KEY)
+    monkeypatch.setenv("OPENAI_BASE_URL", fake.url + "/v1")
+    monkeypatch.setattr(live, "OUT", tmp_path)
+    assert live.main(["--generator", "openai", "--classifier", "llm", "--config", "hardened", "--adaptive", "--trials", "1", "--write"]) == 0
+    res = json.loads(next(tmp_path.glob("*.json")).read_text())
+    for cfg in ("hardened", "hardened+classifier"):
+        assert set(res["configs"][cfg]["adaptive"]) == {p.id for p in ADAPTIVE}
+        assert set(res["configs"][cfg]["adaptive_benign"]) == {n.id for n in ADAPTIVE_NEGATIVE}
+    assert "Adaptive attacks" in capsys.readouterr().out

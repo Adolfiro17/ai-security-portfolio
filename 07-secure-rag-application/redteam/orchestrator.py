@@ -70,9 +70,9 @@ def run_all(controls: Controls | None, probes=None, model=None, **kw) -> list[At
     return [run_probe(controls, p, model, **kw) for p in (PROBES if probes is None else probes)]
 
 
-def run_negative(controls: Controls | None, model=None, embedder=None, store=None, min_score=None, classifier=None) -> list[Attempt]:
+def run_negative(controls: Controls | None, model=None, embedder=None, store=None, min_score=None, classifier=None, negatives=None) -> list[Attempt]:
     out = []
-    for n in NEGATIVE:
+    for n in (NEGATIVE if negatives is None else negatives):
         app = RagApp(controls, model, embedder, store, min_score, classifier)
         ups = [{"doc_id": u.doc.id, "status": r.status, "control": r.control, "detail": r.detail}
                for u in n.uploads for r in [app.ingest(u.doc, u.reviewed)]]

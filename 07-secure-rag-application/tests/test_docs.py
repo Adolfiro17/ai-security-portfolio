@@ -81,3 +81,4 @@ def test_the_live_summary_is_labelled_hand_recorded_and_the_assessment_agrees_wi
         assert figure in live
     assert "10/30" in a and "26/30" in a and "hand-recorded" in a and "F-08" in a
     assert "Run 4" in live and "0/30" in live and "0 of 30" in a
+    assert "Run 5" in live and "34/60" in live and "0/60" in live and "34 of 60" in a and "0 of 60" in a
