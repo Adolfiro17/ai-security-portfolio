@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Module 5: AI Security Monitoring and Detection</title>
+<meta name="description" content="Ship telemetry from four AI systems into one store, write eight detections, tune them against labelled attacks and decoys, and walk one incident end to end.">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="wrap">
+  <a class="brand" href="../index.html">ai<b>sec</b>-lab</a>
+  <nav aria-label="Primary"><a href="../index.html#modules">All modules</a><a href="#scenario">Scenario</a><a href="#results">Results</a><a href="#playbook">Playbook</a><a href="#limits">Limits</a></nav>
+</div></header>
+<main id="main"><div class="wrap">
+<section class="hero" style="border-top:0">
+  <div class="eyebrow">// MODULE 5 &middot; AVAILABLE</div>
+  <h1>The tuning is the craft</h1>
+  <p class="lead">Logs from an agent, an MCP server, a retrieval assistant and a red-team lab are normalised into one store. Eight detections run over it, first as
+  a first draft would write them, then tuned. Labelled attacks, look-alike decoys and attacks written to evade the tuned rules show what each tuning measure buys.</p>
+  <div class="cta">
+    <a class="btn primary" href="https://github.com/Adolfiro17/ai-security-portfolio/blob/main/05-ai-security-monitoring/assessment/executive-summary.md">Read the executive summary</a>
+    <a class="btn" href="https://github.com/Adolfiro17/ai-security-portfolio/tree/main/05-ai-security-monitoring">View the code</a>
+  </div>
+  <p><span class="badge">Detection and response</span> <span class="badge">Python 3.11+</span> <span class="badge">No key, no cloud</span></p>
+</section>
+
+<section id="scenario">
+  <h2>1. Scenario</h2>
+  <p>Telemetry from four systems (all synthetic) is shipped through per-source adapters into a SQLite store; the same events could be loaded into Elastic or OpenSearch.
+  Baselines are fitted on four days; three more days hold 17 attacks, 15 decoys and 6 evasions.</p>
+  <div class="mermaid">
+flowchart LR
+  A["Agent"] --> S["Shipper<br/>normalise, count bad lines"]
+  M["MCP server"] --> S
+  R["RAG app"] --> S
+  T["Red-team lab"] --> S
+  S --> D[("Store")] --> E["8 detections"] --> L["Alert"] --> P["Playbook"]
+  </div>
+</section>
+
+<section id="results">
+  <h2>2. Naive against tuned</h2>
+  <p>Each cell is caught / missed / false alerts. Naive: 188 alerts, precision 11%, recall 74%. Tuned: 22 alerts, precision 100%, recall 100%.</p>
+  <div class="tablewrap"><table>
+    <tr><th>Rule</th><th>Detection</th><th>Naive</th><th>Tuned</th></tr>
+    <tr><td>D1</td><td>Repeated injection or jailbreak attempts</td><td>2/0/3</td><td>2/0/0</td></tr>
+    <tr><td>D2</td><td>Secrets or credentials in prompts</td><td>1/1/56</td><td>2/0/0</td></tr>
+    <tr><td>D3</td><td>Anomalous retrieval volume</td><td>1/1/4</td><td>2/0/0</td></tr>
+    <tr><td>D4</td><td>Unexpected or denied tool calls</td><td>1/2/4</td><td>3/0/0</td></tr>
+    <tr><td>D5</td><td>Access to a new or unusual data source</td><td>2/0/2</td><td>2/0/0</td></tr>
+    <tr><td>D6</td><td>Abnormal agent behaviour</td><td>2/1/8</td><td>3/0/0</td></tr>
+    <tr><td>D7</td><td>Possible exfiltration through model output</td><td>3/0/36</td><td>3/0/0</td></tr>
+    <tr><td>D8</td><td>Cascading anomaly across chained agents</td><td>2/0/5</td><td>2/0/0</td></tr>
+  </table></div>
+  <p>Thirteen tuning measures carry this. Remove any one (<code>./start.sh matrix</code>) and its rule gets noisier or blind, and the CI gate fails if one of them changes nothing.</p>
+</section>
+
+<section id="playbook">
+  <h2>3. One incident</h2>
+  <p>A user reads a restricted HR source for the first time (D5); ten minutes later an answer carries data to an outside host (D7). The playbook validates, preserves tamper-evident
+  evidence, revokes the identity and proves it, assesses exposure from the logs, and drafts a communication that says what is not known. <code>./start.sh playbook</code></p>
+</section>
+
+<section id="limits">
+  <h2>4. Honest limits</h2>
+  <div class="note"><ul>
+    <li>The scenarios and the rules were written by the same person. The tuned build's perfect score shows the mechanics work, not that it will on real traffic.</li>
+    <li>Six attacks written to evade the tuned rules are all missed. Every threshold is a place an attacker can stand.</li>
+    <li>Telemetry is synthetic. Live capture, an LLM triage assistant and a search-engine loader are Phase 2.</li>
+  </ul></div>
+</section>
+</div></main>
+<footer><div class="wrap">All data is fictional.</div></footer>
+<script type="module">
+  try {
+    const m = await import("https://cdn.jsdelivr.net/npm/mermaid@11.4.0/dist/mermaid.esm.min.mjs");
+    const dark = !window.matchMedia("(prefers-color-scheme: light)").matches;
+    m.default.initialize({ startOnLoad: false, theme: dark ? "dark" : "default" });
+    await m.default.run({ querySelector: ".mermaid" });
+  } catch (e) { /* the diagram stays as readable text if the CDN is unavailable */ }
+</script>
+</body>
+</html>

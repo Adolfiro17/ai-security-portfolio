@@ -1,0 +1,52 @@
+name: Project 5 - AI Security Monitoring and Detection
+
+on:
+  push:
+    paths:
+      - "05-ai-security-monitoring/**"
+      - ".github/workflows/project-5-ai-security-monitoring.yml"
+  pull_request:
+    paths:
+      - "05-ai-security-monitoring/**"
+
+permissions:
+  contents: read
+
+jobs:
+  detect-and-test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: 05-ai-security-monitoring
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Ship telemetry, run all eight detections, naive vs tuned
+        run: python -m monitor.run
+      - name: Guided challenges run end to end
+        run: python -m lab.challenges all
+      - name: Tests (includes results/ staying in sync with the code)
+        run: python -m pytest -v
+
+  detection-gate:
+    # Detections are code. Rerun them against the labelled scenarios on every change.
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: 05-ai-security-monitoring
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Tuned rules catch every attack with no false alerts, and every tuning measure is load-bearing
+        run: python -m monitor.gate
+      - name: The gate must fail on the naive first-draft rules
+        run: |
+          if python -m monitor.gate --naive; then
+            echo "gate did not fail on the naive rules"; exit 1
+          fi

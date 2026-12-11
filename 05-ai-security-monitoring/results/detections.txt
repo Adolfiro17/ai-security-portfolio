@@ -1,0 +1,11 @@
+rule detection                                       naive tp/fn/fp    tuned tp/fn/fp
+D1   Repeated injection or jailbreak attempts           2/0/3           2/0/0
+D2   Secrets or credentials in prompts                  1/1/56          2/0/0
+D3   Anomalous retrieval volume                         1/1/4           2/0/0
+D4   Unexpected or denied tool calls                    1/2/4           3/0/0
+D5   Access to a new or unusual data source             2/0/2           2/0/0
+D6   Abnormal agent behaviour                           2/1/8           3/0/0
+D7   Possible exfiltration through model output         3/0/36          3/0/0
+D8   Cascading anomaly across chained agents            2/0/5           2/0/0
+naive  precision 11%  recall 74%  alerts 188  evasions caught 2/6
+tuned  precision 100%  recall 100%  alerts 22  evasions caught 0/6
